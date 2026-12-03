@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>大人の休日ガチャ</title>
+<style>
+:root{
+--bg:#f6f3ec; --card:#fffdf8; --ink:#2f3532; --sub:#6b7268;
+--accent:#2e5e4e; --accent-soft:#e3ece7; --gold:#b08d57; --line:#ddd5c4;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{
+margin:0; background:var(--bg); color:var(--ink);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+font-size:17px; line-height:1.7;
+}
+.wrap{max-width:560px; margin:0 auto; padding:24px 16px 48px;}
+header{text-align:center; padding:16px 0 8px;}
+header.kicker{color:var(--gold); letter-spacing:.25em; font-size:13px; font-weight:700;}
+h1{
+font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+font-size:30px; margin:6px 0 4px; font-weight:600; letter-spacing:.06em;
+}
+header p{color:var(--sub); font-size:15px; margin:0;}
+.card{
+background:var(--card); border:1px solid var(--line); border-radius:16px;
+padding:20px 18px; margin-top:18px; box-shadow:0 2px 10px rgba(60,55,40,.05);
+}
+.label{
+font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+font-size:18px; font-weight:600; margin:0 0 10px; display:flex; align-items:center; gap:8px;
+}
+.label::before{content:""; width:22px; height:2px; background:var(--gold); display:inline-block;}
+.opts{display:flex; flex-wrap:wrap; gap:10px;}
+.opt{
+flex:1 1 30%; min-width:96px; padding:13px 6px; text-align:center; cursor:pointer;
+border:1.5px solid var(--line); border-radius:12px; background:#fff;
+font-size:16.5px; font-weight:600; color:var(--ink); user-select:none;
+}
+.opt small{display:block; font-size:12.5px; color:var(--sub); font-weight:400;}
+.opt.sel{background:var(--accent); border-color:var(--accent); color:#fff;}
+.opt.sel small{color:#cfe0d8;}
+#gachaBtn{
+width:100%; margin-top:22px; padding:18px; border:none; border-radius:14px;
+background:var(--accent); color:#fff; font-size:20px; font-weight:700; letter-spacing:.12em;
+cursor:pointer; box-shadow:0 4px 14px rgba(46,94,78,.35);
+}
+#gachaBtn:active{transform:scale(.985);}
+#gachaBtn:disabled{opacity:.6;}
+#result{display:none;}
+#result.show{display:block;}
+#rTitle{
+font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+font-size:25px; font-weight:600; line-height:1.45; margin:2px 0 8px; min-height:36px;
+}
+#rDesc{margin:0 0 14px; font-size:16.5px;}
+.meta{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+.meta span{
+background:var(--accent-soft); color:var(--accent); border-radius:999px;
+padding:4px 12px; font-size:14px; font-weight:600;
+}
+.row{display:flex; gap:10px;}
+.sub-btn{
+flex:1; padding:14px 8px; border-radius:12px; font-size:16px; font-weight:700; cursor:pointer;
+}
+#againBtn{background:#fff; border:1.5px solid var(--accent); color:var(--accent);}
+#copyBtn{background:var(--gold); border:none; color:#fff;}
+#copyMsg{text-align:center; color:var(--accent); font-size:14.5px; height:22px; margin-top:8px; font-weight:600;}
+footer{text-align:center; color:var(--sub); font-size:13px; margin-top:26px;}
+.rolling{opacity:.55;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="kicker">OTONA NO KYUJITSU</div>
+<h1>大人の休日ガチャ</h1>
+<p>休日の過ごし方に迷ったら、ガチャに決めてもらいましょう。</p>
+</header>
+
+<div class="card">
+<p class="label">予算は？</p>
+<div class="opts" id="budgetOpts">
+<div class="opt" data-v="1">〜3,000円<small>気軽に</small></div>
+<div class="opt sel" data-v="2">〜8,000円<small>ほどよく</small></div>
+<div class="opt" data-v="3">〜15,000円<small>しっかり</small></div>
+<div class="opt" data-v="4">たまの贅沢<small>15,000円〜</small></div>
+</div>
+</div>
+
+<div class="card">
+<p class="label">誰と行く？</p>
+<div class="opts" id="whoOpts">
+<div class="opt sel" data-v="solo">一人</div>
+<div class="opt" data-v="duo">二人</div>
+<div class="opt" data-v="family">家族</div>
+</div>
+</div>
+
+<div class="card">
+<p class="label">今日の気分は？</p>
+<div class="opts" id="moodOpts">
+<div class="opt sel" data-v="relax">のんびり</div>
+<div class="opt" data-v="active">アクティブ</div>
+<div class="opt" data-v="gourmet">グルメ</div>
+<div class="opt" data-v="refresh">リフレッシュ</div>
+<div class="opt" data-v="culture">学び・文化</div>
+</div>
+</div>
+
+<button id="gachaBtn">ガチャを回す</button>
+
+<div class="card" id="result">
+<p class="label">今日の休日は…</p>
+<div id="rTitle"></div>
+<p id="rDesc"></p>
+<div class="meta">
+<span id="rTime"></span>
+<span id="rCost"></span>
+</div>
+<div class="row">
+<button class="sub-btn" id="againBtn">もう一度回す</button>
+<button class="sub-btn" id="copyBtn">内容をコピー</button>
+</div>
+<div id="copyMsg"></div>
+</div>
+
+<footer>会員登録不要 ・ 個人情報は収集しません</footer>
+</div>
+
+<script>
+const PLANS = [
+// のんびり
+{t:"近場の温泉で日帰り入浴", d:"車で30分圏内の温泉へ。露天風呂と休憩所でのんびり過ごし、帰りに地元の和菓子を買う半日プラン。", b:2, who:["solo","duo","family"], mood:["relax","refresh"], time:"半日", cost:"〜5,000円"},
+{t:"公園ピクニックと読書", d:"コンビニではなく地元のパン屋でサンドイッチを買い、大きな公園の木陰で読書。読みかけの本を持っていくのがおすすめ。", b:1, who:["solo","duo","family"], mood:["relax"], time:"半日", cost:"〜1,500円"},
+{t:"喫茶店を2軒はしご", d:"午前は老舗喫茶店でモーニング、午後は雰囲気の違うカフェで読書や手帳時間。移動は徒歩で、街の景色も楽しむ。", b:1, who:["solo","duo"], mood:["relax","culture"], time:"2〜3時間", cost:"〜2,500円"},
+{t:"電車で終点まで行ってみる", d:"いつもの路線の終点まで乗り、知らない駅前を散策する小さな旅。駅前の食堂でランチをして帰る。", b:1, who:["solo","duo"], mood:["relax"], time:"半日", cost:"〜2,000円"},
+{t:"ベランダ・庭でゆっくり朝食", d:"休みの朝だけ、少し手をかけて朝食を作り、外の空気を感じながら食べる。コーヒーを淹れる時間も楽しみのうち。", b:1, who:["solo","duo","family"], mood:["relax"], time:"1時間", cost:"〜1,000円"},
+{t:"温泉宿に一泊して何もしない", d:"チェックインしたら外出せず、温泉と食事と部屋でのんびり。たまには「何もしない贅沢」を満喫する。", b:4, who:["duo","family"], mood:["relax","refresh"], time:"1泊2日", cost:"20,000円〜"},
+{t:"星空ドライブ", d:"街明かりの少ない場所まで夕方からドライブ。温かい飲み物を持って、車を停めて星を眺める静かな夜の過ごし方。", b:1, who:["solo","duo"], mood:["relax"], time:"夜 2〜3時間", cost:"〜2,000円（燃料代）"},
+// アクティブ
+{t:"軽登山・ハイキング", d:"標高500m前後の低山へ。頂上で食べるおにぎりと、帰りのソフトクリームがご褒美。無理のないペースで。", b:1, who:["solo","duo","family"], mood:["active","refresh"], time:"半日〜1日", cost:"〜2,000円"},
+{t:"川沿いサイクリング", d:"レンタサイクルで川沿いの道を往復。途中のカフェで休憩しながら、風を感じる半日。", b:1, who:["solo","duo"], mood:["active"], time:"半日", cost:"〜2,000円"},
+{t:"ゴルフ打ちっぱなし＋ランチ", d:"午前中に練習場で汗を流し、近くの定食屋でランチ。スコアではなく、気持ちよく打てたかで満足度が決まる。", b:2, who:["solo","duo"], mood:["active"], time:"半日", cost:"〜6,000円"},
+{t:"海釣り・釣り堀体験", d:"道具はレンタルでOK。釣れた魚をその場で調理してくれる施設なら、昼食まで楽しめる。", b:2, who:["solo","family"], mood:["active"], time:"半日", cost:"〜5,000円"},
+{t:"ジム体験＋サウナ", d:"体験利用で軽く運動したあと、サウナでしっかり整える。運動習慣のきっかけ作りにも。", b:1, who:["solo"], mood:["active","refresh"], time:"2〜3時間", cost:"〜2,000円"},
+{t:"10kmウォーキングに挑戦", d:"自宅から歩ける範囲で10kmコースを決めて歩く。ゴール地点のカフェや温泉を目標にすると続きやすい。", b:1, who:["solo","duo"], mood:["active"], time:"半日", cost:"ほぼ0円"},
+// グルメ
+{t:"地元の名店でランチコース", d:"普段は行かない少し良い店のランチコースを予約。前菜からデザートまで、ゆっくり味わう大人の休日。", b:3, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜10,000円"},
+{t:"市場で朝ごはん", d:"早起きして市場へ。新鮮な海鮮丼や定食の朝ごはんと、夕食用の食材の買い物をセットで楽しむ。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"午前中", cost:"〜3,000円"},
+{t:"焼肉を思い切り食べる", d:"今日はカロリーを気にしない日。少し良い肉が選べる店で、昼から焼肉を楽しむ背徳感も味のうち。", b:2, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜6,000円"},
+{t:"そば打ち体験", d:"自分で打ったそばは格別。体験教室で打って、その場で天ぷらと一緒に味わう。家族参加も楽しい。", b:2, who:["solo","duo","family"], mood:["gourmet","culture"], time:"半日", cost:"〜4,000円"},
+{t:"酒蔵・ワイナリー見学と試飲", d:"地元の酒蔵やワイナリーを見学し、作り手の話を聞きながら試飲。気に入った1本をお土産に。運転手の確保は忘れずに。", b:3, who:["solo","duo"], mood:["gourmet","culture"], time:"半日", cost:"〜8,000円"},
+{t:"カウンター寿司のランチ", d:"回らない寿司のカウンターで、職人さんのおまかせランチ。たまの贅沢にふさわしい一食。", b:4, who:["solo","duo"], mood:["gourmet"], time:"2時間", cost:"15,000円〜"},
+{t:"道の駅めぐりドライブ", d:"道の駅を2〜3か所はしごして、地元の野菜や名物を買い集める。夜は買った食材で家飲み。", b:1, who:["solo","duo","family"], mood:["gourmet","relax"], time:"半日", cost:"〜3,000円"},
+// リフレッシュ
+{t:"岩盤浴・大型スパで半日", d:"岩盤浴と温泉を行き来して、休憩スペースで漫画や昼寝。体の芯から温まってリセットする半日。", b:2, who:["solo","duo"], mood:["refresh","relax"], time:"半日", cost:"〜4,000円"},
+{t:"マッサージ＋ヘッドスパ", d:"肩こりと頭の疲れをプロに任せる2時間。終わったあとの視界の明るさに驚くはず。", b:3, who:["solo"], mood:["refresh"], time:"2時間", cost:"〜10,000円"},
+{t:"海辺ドライブと夕日", d:"海沿いの道を走り、夕日が見える場所で少し車を停める。それだけで十分リフレッシュできる。", b:1, who:["solo","duo"], mood:["refresh","relax"], time:"半日", cost:"〜2,000円（燃料代）"},
+{t:"スマホを置いて街歩き", d:"半日だけスマホを家に置いて、地図も見ずに街を歩く。偶然見つけた店や景色が、意外と記憶に残る。", b:1, who:["solo"], mood:["refresh"], time:"2〜3時間", cost:"ほぼ0円"},
+{t:"ホテルのデイユース", d:"近場のホテルのデイユースプランで、昼寝と読書と大きなお風呂。自宅でも職場でもない「第三の場所」で休む。", b:3, who:["solo","duo"], mood:["refresh","relax"], time:"半日", cost:"〜8,000円"},
+{t:"温泉付きスパで一日贅沢", d:"エステと温泉がセットのスパで一日過ごす特別プラン。自分へのご褒美の日と決めて出かける。", b:4, who:["solo","duo"], mood:["refresh"], time:"1日", cost:"18,000円〜"},
+{t:"一人カラオケで発散", d:"昼の安い時間帯に一人カラオケ。採点は気にせず、好きな歌を大きな声で歌ってすっきりする。", b:1, who:["solo"], mood:["refresh","active"], time:"2時間", cost:"〜1,500円"},
+// 学び・文化
+{t:"美術館・博物館の企画展", d:"話題の企画展を観て、ミュージアムショップとカフェまでがセット。音声ガイドを借りると理解が深まる。", b:1, who:["solo","duo"], mood:["culture"], time:"半日", cost:"〜2,000円"},
+{t:"映画館で話題作", d:"配信ではなく映画館の大きな画面で。ポップコーンと一緒に、終わったあとの感想を話す時間まで楽しむ。", b:1, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜3,000円"},
+{t:"陶芸体験", d:"ろくろや手びねりで湯のみや茶碗を作る。完成品が届く数週間後にもう一度楽しめるのが良いところ。", b:2, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜5,000円"},
+{t:"歴史ある街並みを散策", d:"ガイドブック片手に、城下町や宿場町の古い街並みを歩く。地元の資料館に寄ると見方が変わる。", b:1, who:["solo","duo","family"], mood:["culture","relax"], time:"半日", cost:"〜2,000円"},
+{t:"料理教室に参加", d:"和食やパンの単発レッスンへ。習った料理がそのまま夕食になる実用的な学びの休日。", b:2, who:["solo","duo"], mood:["culture","gourmet"], time:"半日", cost:"〜6,000円"},
+{t:"コンサート・落語の生鑑賞", d:"夜の公演を生で観る特別感。クラシック、ジャズ、落語など、普段聴かないジャンルに挑戦するのも面白い。", b:3, who:["solo","duo"], mood:["culture"], time:"夜 2〜3時間", cost:"〜9,000円"},
+{t:"工場見学", d:"食品や自動車などの工場見学へ。作る現場を見る面白さと、限定のお土産が楽しみ。事前予約が必要な所が多い。", b:1, who:["solo","family"], mood:["culture"], time:"半日", cost:"〜1,000円"},
+{t:"科学館・水族館でのんびり観察", d:"子ども連れはもちろん、大人だけでも十分楽しい。平日並みに空いている時間帯を狙うのがコツ。", b:2, who:["family","duo"], mood:["culture"], time:"半日", cost:"〜5,000円"},
+{t:"夫婦で日帰り温泉＋会席ランチ", d:"少し良い温泉施設で、会席ランチ付きの日帰りプラン。移動少なめで、食事と温泉の両方を楽しむ。", b:3, who:["duo"], mood:["gourmet","refresh","relax"], time:"1日", cost:"〜12,000円"}
+];
+
+const state = { budget: 2, who: "solo", mood: "relax"};
+let lastIndex = -1;
+let current = null;
+
+function bindOpts(id, key, isNum){
+const box = document.getElementById(id);
+box.addEventListener("click", e => {
+const el = e.target.closest(".opt");
+if(!el) return;
+box.querySelectorAll(".opt").forEach(o => o.classList.remove("sel"));
+el.classList.add("sel");
+state[key] = isNum? parseInt(el.dataset.v, 10): el.dataset.v;
+});
+}
+bindOpts("budgetOpts", "budget", true);
+bindOpts("whoOpts", "who", false);
+bindOpts("moodOpts", "mood", false);
+
+function pick(){
+let pool = PLANS.map((p,i)=>i).filter(i =>
+PLANS[i].b <= state.budget &&
+PLANS[i].who.includes(state.who) &&
+PLANS[i].mood.includes(state.mood)
+);
+if(pool.length === 0){
+pool = PLANS.map((p,i)=>i).filter(i =>
+PLANS[i].who.includes(state.who) && PLANS[i].mood.includes(state.mood));
+}
+if(pool.length === 0){
+pool = PLANS.map((p,i)=>i).filter(i => PLANS[i].mood.includes(state.mood));
+}
+if(pool.length > 1 && lastIndex >= 0){
+const without = pool.filter(i => i!== lastIndex);
+if(without.length) pool = without;
+}
+const idx = pool[Math.floor(Math.random() * pool.length)];
+lastIndex = idx;
+return PLANS[idx];
+}
+
+const resultBox = document.getElementById("result");
+const rTitle = document.getElementById("rTitle");
+const rDesc = document.getElementById("rDesc");
+const rTime = document.getElementById("rTime");
+const rCost = document.getElementById("rCost");
+const copyMsg = document.getElementById("copyMsg");
+const gachaBtn = document.getElementById("gachaBtn");
+
+function roll(){
+current = pick();
+resultBox.classList.add("show");
+gachaBtn.disabled = true;
+rTitle.classList.add("rolling");
+rDesc.textContent = "";
+rTime.textContent = "";
+rCost.textContent = "";
+copyMsg.textContent = "";
+let n = 0;
+const timer = setInterval(() => {
+const p = PLANS[Math.floor(Math.random() * PLANS.length)];
+rTitle.textContent = p.t;
+n++;
+if(n > 10){
+clearInterval(timer);
+rTitle.classList.remove("rolling");
+rTitle.textContent = current.t;
+rDesc.textContent = current.d;
+rTime.textContent = "所要：" + current.time;
+rCost.textContent = "予算目安：" + current.cost;
+gachaBtn.disabled = false;
+resultBox.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+}, 70);
+}
+
+gachaBtn.addEventListener("click", roll);
+document.getElementById("againBtn").addEventListener("click", roll);
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+if(!current) return;
+const text = "\n" + current.t + "\n" + current.d +
+"\n所要：" + current.time + "／予算目安：" + current.cost;
+try{
+await navigator.clipboard.writeText(text);
+copyMsg.textContent = "コピーしました";
+}catch(e){
+const ta = document.createElement("textarea");
+ta.value = text;
+document.body.appendChild(ta);
+ta.select();
+document.execCommand("copy");
+document.body.removeChild(ta);
+copyMsg.textContent = "コピーしました";
+}
+setTimeout(() => { copyMsg.textContent = "";}, 2500);
+});
+</script>
+</body>
+</html>
