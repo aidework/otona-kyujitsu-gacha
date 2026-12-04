@@ -256,9 +256,7 @@ if (e && e.name === 'AbortError') return;
 const lineUrl = 'https://social-plugins.line.me/lineit/share?url=' +
 encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
 const w = window.open(lineUrl, '_blank', 'noopener');
-msg.textContent = w
-? 'LINEの共有画面を開きました。'
-: '共有画面を開けませんでした。ブラウザのポップアップ設定を確認してください。';
+msg.textContent = '共有画面を開きました。開かない場合は、ブラウザのポップアップ設定を確認してください。';
 msg.hidden = false;
 }
 
