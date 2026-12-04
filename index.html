@@ -2,707 +2,157 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>大人の休日ガチャ</title>
-<style>
-:root{
---bg:#f6f3ec; --card:#fffdf8; --ink:#2f3532; --sub:#6b7268;
---accent:#2e5e4e; --accent-soft:#e3ece7; --gold:#b08d57; --line:#ddd5c4;
-}
-*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-body{
-margin:0; background:var(--bg); color:var(--ink);
-font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
-font-size:18px; line-height:1.75;
-}
-.wrap{max-width:560px; margin:0 auto; padding:24px 16px 48px;}
-header{text-align:center; padding:16px 0 8px;}
-header.kicker{color:var(--gold); letter-spacing:.25em; font-size:13px; font-weight:700;}
-h1{
-font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
-font-size:32px; margin:6px 0 4px; font-weight:600; letter-spacing:.06em;
-}
-header p{color:var(--sub); font-size:16px; margin:0;}
-.premium{
-display:inline-block; margin-top:8px; background:var(--gold); color:#fff;
-border-radius:999px; padding:2px 14px; font-size:13px; font-weight:700; letter-spacing:.15em;
-}
-.card{
-background:var(--card); border:1px solid var(--line); border-radius:16px;
-padding:20px 18px; margin-top:18px; box-shadow:0 2px 10px rgba(60,55,40,.05);
-}
-.label{
-font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
-font-size:19px; font-weight:600; margin:0 0 10px; display:flex; align-items:center; gap:8px;
-}
-.label::before{content:""; width:22px; height:2px; background:var(--gold); display:inline-block;}
-.opts{display:flex; flex-wrap:wrap; gap:10px;}
-.opt{
-flex:1 1 28%; min-width:92px; min-height:54px; padding:13px 6px; text-align:center; cursor:pointer;
-border:1.5px solid var(--line); border-radius:12px; background:#fff;
-font-size:17px; font-weight:600; color:var(--ink); user-select:none;
-font-family:inherit; line-height:1.4; appearance:none; -webkit-appearance:none;
-}
-.opt:focus{outline:none;}
-.opt:focus-visible{outline:3px solid var(--gold); outline-offset:2px; box-shadow:0 0 0 4px rgba(176,141,87,.25);}
-button:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
-.opt small{display:block; font-size:12.5px; color:var(--sub); font-weight:400;}
-.opt.sel{background:var(--accent); border-color:var(--accent); color:#fff;}
-.opt.sel small{color:#cfe0d8;}
-#gachaBtn{
-width:100%; margin-top:22px; padding:18px; border:none; border-radius:14px;
-background:var(--accent); color:#fff; font-size:20px; font-weight:700; letter-spacing:.12em;
-cursor:pointer; box-shadow:0 4px 14px rgba(46,94,78,.35);
-}
-#gachaBtn:active{transform:scale(.985);}
-#gachaBtn:disabled{opacity:.6;}
-#result{display:none;}
-#result.show{display:block;}
-#rTitle{
-font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
-font-size:27px; font-weight:600; line-height:1.5; margin:2px 0 8px; min-height:36px;
-}
-#rDesc{margin:0 0 14px; font-size:17.5px;}
-#rCostNote{margin:-6px 0 14px; font-size:15.5px; color:var(--sub);}
-#rShops{margin-top:14px; border-top:1px dashed var(--line); padding-top:12px;}
-#rShops .shops-title{font-weight:700; font-size:15px; color:var(--accent); margin-bottom:8px; letter-spacing:.08em;}
-.shop-detail{padding:8px 0; border-bottom:1px solid #f0ebdd; font-size:16px;}
-.shop-detail:last-child{border-bottom:none;}
-.shop-detail .shop-kind{font-weight:700; color:var(--gold); margin-right:6px;}
-.shop-detail .shop-name{font-weight:700;}
-.shop-detail .shop-sub{display:block; color:var(--sub); font-size:14.5px; margin-top:2px;}
-.meta{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
-.meta span{
-background:var(--accent-soft); color:var(--accent); border-radius:999px;
-padding:5px 13px; font-size:15px; font-weight:600;
-}
-.meta span.season{background:#f3e5cf; color:#8a6420;}
-.meta span.spot{background:#e8e4f2; color:#4c4370;}
-.row{display:flex; gap:10px;}
-.sub-btn{
-flex:1; padding:14px 6px; border-radius:12px; font-size:15.5px; font-weight:700; cursor:pointer;
-}
-#againBtn{background:#fff; border:1.5px solid var(--accent); color:var(--accent);}
-#copyBtn{background:var(--gold); border:none; color:#fff;}
-#favBtn{
-width:100%; margin-top:10px; padding:13px; border-radius:12px; font-size:16px; font-weight:700;
-background:#fff; border:1.5px solid var(--gold); color:#8a6420; cursor:pointer;
-}
-#copyMsg{text-align:center; color:var(--accent); font-size:14.5px; height:22px; margin-top:8px; font-weight:600;}
-#favList{margin:0; padding-left:20px; font-size:16px;}
-#favList li{margin:4px 0;}
-#favEmpty{color:var(--sub); font-size:15px; margin:0;}
-footer{text-align:center; color:var(--sub); font-size:13px; margin-top:26px;}
-.rolling{opacity:.55;}
-#rSched{margin-top:6px; border-top:1px dashed var(--line); padding-top:14px;}
-#rSched .sched-title{font-weight:700; font-size:15px; color:var(--accent); margin-bottom:8px; letter-spacing:.08em;}
-.sched-row{display:flex; gap:12px; padding:7px 0; border-bottom:1px solid #f0ebdd;}
-.sched-row:last-child{border-bottom:none;}
-.sched-time{flex:0 0 104px; font-weight:700; color:var(--gold); font-size:16px;}
-.sched-text{flex:1; font-size:16.5px;}
-.weekly{border-color:var(--gold); background:#fffaf0;}
-.weekly .w-theme{font-size:20px; font-weight:700; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; margin:2px 0 4px;}
-.weekly p{margin:0 0 10px; font-size:16px;}
-.weekly .w-note{color:var(--sub); font-size:14.5px;}
-#weeklyBtn{width:100%; padding:13px; border-radius:12px; font-size:16px; font-weight:700; background:#fff; border:1.5px solid var(--gold); color:#8a6420; cursor:pointer;}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大人の休日ガチャ（開発版）｜AI副業実験室</title>
+<meta name="description" content="休日に何をするか、60秒で決まるアプリ。エリア・予算・人数・移動手段・過ごし方を選んでガチャを回すだけ。">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-<header>
-<div class="kicker">OTONA NO KYUJITSU</div>
+<header class="site-header">
 <h1>大人の休日ガチャ</h1>
-<p>休日の過ごし方に迷ったら、ガチャに決めてもらいましょう。</p>
-<span class="premium">全100プラン</span>
+<p class="tagline">たまには、気ままな休日を。</p>
+<p class="concept">休日に何をするか、60秒で決まるアプリ</p>
+<nav class="tabs" aria-label="画面切替">
+<button type="button" class="tab is-active" data-view="gacha">ガチャ</button>
+<button type="button" class="tab" data-view="favorites">お気に入り</button>
+<button type="button" class="tab" data-view="about">このアプリについて</button>
+</nav>
 </header>
 
-<div class="card weekly" id="weeklyCard">
-<p class="label">今週のおすすめ</p>
-<div class="w-theme" id="weeklyTheme"></div>
-<p id="weeklyDesc"></p>
-<button type="button" id="weeklyBtn">このテーマでガチャを回す</button>
-<p class="w-note" id="weeklyNote"></p>
+<main>
+<!-- 画面① トップ（条件選択） -->
+<section id="view-gacha" class="view">
+<p class="dev-notice">プランは開発用仮データです。本番データは調査・承認後に差し替えます。</p>
+
+<form id="cond-form">
+<fieldset class="cond">
+<legend>エリア</legend>
+<div class="chips" id="region-chips" role="radiogroup" aria-label="エリア"></div>
+</fieldset>
+
+<fieldset class="cond">
+<legend>1人あたりの予算</legend>
+<div class="chips" role="radiogroup" aria-label="1人あたりの予算">
+<label class="chip"><input type="radio" name="budget" value="3000"><span>3,000円以内</span></label>
+<label class="chip"><input type="radio" name="budget" value="5000"><span>5,000円以内</span></label>
+<label class="chip"><input type="radio" name="budget" value="10000"><span>10,000円以内</span></label>
+<label class="chip"><input type="radio" name="budget" value="0" checked><span>指定なし</span></label>
+</div>
+<p class="note">予算はプランの必須費用（1人あたり）の上限です。費用が未確認のプランは、その旨を表示します。</p>
+</fieldset>
+
+<fieldset class="cond">
+<legend>人数</legend>
+<div class="chips" role="radiogroup" aria-label="人数">
+<label class="chip"><input type="radio" name="people" value="1" checked><span>1人</span></label>
+<label class="chip"><input type="radio" name="people" value="2"><span>2人</span></label>
+<label class="chip"><input type="radio" name="people" value="3"><span>3人以上</span></label>
+</div>
+<p class="note people-count-row" id="people-count-row" hidden>
+<label for="people-count">具体的な人数：</label>
+<input type="number" id="people-count" min="3" max="10" value="4"> 人
+</p>
+</fieldset>
+
+<fieldset class="cond">
+<legend>移動手段</legend>
+<div class="chips" role="radiogroup" aria-label="移動手段">
+<label class="chip"><input type="radio" name="transport" value="car"><span>車</span></label>
+<label class="chip"><input type="radio" name="transport" value="train" checked><span>電車・徒歩</span></label>
+</div>
+<p class="note">車を選ぶと、飲酒を前提とするプランは出ません。</p>
+</fieldset>
+
+<fieldset class="cond">
+<legend>過ごし方</legend>
+<div class="chips" role="radiogroup" aria-label="過ごし方">
+<label class="chip"><input type="radio" name="category" value="おまかせ" checked><span>おまかせ</span></label>
+<label class="chip"><input type="radio" name="category" value="温泉"><span>温泉</span></label>
+<label class="chip"><input type="radio" name="category" value="グルメ"><span>グルメ</span></label>
+<label class="chip"><input type="radio" name="category" value="昼飲み"><span>昼飲み</span></label>
+<label class="chip"><input type="radio" name="category" value="自然・散策"><span>自然・散策</span></label>
+<label class="chip"><input type="radio" name="category" value="ちょっと贅沢"><span>ちょっと贅沢</span></label>
+</div>
+</fieldset>
+
+<fieldset class="cond">
+<legend>その他の条件</legend>
+<label class="check"><input type="checkbox" id="rain-only"> 雨の日でも楽しめるプランだけ</label>
+</fieldset>
+
+<button type="submit" id="draw-btn" class="draw-btn">休日ガチャを回す</button>
+<p class="load-error" id="load-error" hidden>データを読み込めませんでした。通信環境を確認して、ページを再読み込みしてください。</p>
+</form>
+
+<div id="no-result" class="no-result" hidden>
+<h2>条件に合うプランがありませんでした</h2>
+<p>予算を「指定なし」にする、過ごし方を「おまかせ」にするなど、条件を少し緩めてもう一度回してみてください。</p>
+<button type="button" class="sub-btn" id="no-result-top">条件を変える</button>
 </div>
 
-<div class="card">
-<p class="label">予算は？（1人あたり）</p>
-<div class="opts" role="radiogroup" id="budgetOpts">
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="1">〜3,000円<small>1人あたり・気軽に</small></button>
-<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="2">〜8,000円<small>1人あたり・ほどよく</small></button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="3">〜15,000円<small>1人あたり・しっかり</small></button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="4">たまの贅沢<small>1人あたり15,000円〜</small></button>
+<!-- 画面② ガチャ結果 -->
+<article id="result" class="result" hidden>
+<p class="single-note" id="single-note" hidden>条件に合うプランはこの1件だけでした。</p>
+<h2 id="r-name"></h2>
+<p id="r-intro" class="intro"></p>
+<dl class="meta">
+<div><dt>エリア</dt><dd id="r-region"></dd></div>
+<div><dt>所要時間</dt><dd id="r-duration"></dd></div>
+<div><dt>1人あたりの予算目安</dt><dd id="r-perperson"></dd></div>
+<div><dt>グループ全体の予算目安</dt><dd id="r-group"></dd></div>
+</dl>
+<p class="cost-warn" id="r-costwarn" hidden>このプランの費用は未確認の項目を含むため、予算内に収まることを断定できません。目安としてご覧ください。</p>
+<h3>費用内訳（1人あたり）</h3>
+<ul id="r-breakdown" class="breakdown"></ul>
+<h3>一日の流れ</h3>
+<ol id="r-stops" class="stops"></ol>
+<div id="r-rainalt" hidden>
+<h3>雨天時の代替案</h3>
+<p id="r-rainalt-text"></p>
 </div>
+<p class="checked">情報確認日：<span id="r-checked"></span>／出典：<span id="r-source"></span></p>
+<div class="result-actions">
+<a id="r-map" class="act-btn" href="#" target="_blank" rel="noopener">地図で確認する</a>
+<a id="r-reserve" class="act-btn" href="#" target="_blank" rel="noopener" hidden>詳細・予約先を確認する</a>
+<button type="button" class="act-btn" id="r-fav">お気に入りに保存する</button>
+<button type="button" class="act-btn" id="r-share">LINEなどで共有する</button>
+<button type="button" class="act-btn primary" id="r-again">もう一度ガチャを回す</button>
+<button type="button" class="act-btn" id="r-change">条件を変更する</button>
 </div>
+<p class="share-msg" id="share-msg" hidden></p>
+</article>
+</section>
 
-<div class="card">
-<p class="label">誰と行く？</p>
-<div class="opts" role="radiogroup" id="whoOpts">
-<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="solo">一人</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="duo">二人</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="family">家族</button>
-</div>
-</div>
+<!-- 画面③ お気に入り -->
+<section id="view-favorites" class="view" hidden>
+<h2>お気に入り</h2>
+<p class="note">お気に入りはこの端末の中だけに保存されます（サーバーへの登録はありません）。</p>
+<p id="fav-empty">保存したプランはまだありません。</p>
+<ul id="fav-list" class="fav-list"></ul>
+</section>
 
-<div class="card">
-<p class="label">今日の気分は？</p>
-<div class="opts" role="radiogroup" id="moodOpts">
-<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="relax">のんびり</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="active">アクティブ</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="gourmet">グルメ</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="refresh">リフレッシュ</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="culture">学び・文化</button>
-</div>
-</div>
+<!-- 画面④ アプリについて -->
+<section id="view-about" class="view" hidden>
+<h2>このアプリについて</h2>
+<h3>利用方法</h3>
+<p>エリア・予算・人数・移動手段・過ごし方を選んで「休日ガチャを回す」を押すだけです。気に入ったプランはお気に入りに保存でき、後からこの端末で見返せます。</p>
+<h3>AI副業実験室について</h3>
+<p>「大人の休日ガチャ」は、50代会社員がAIと一緒にアプリを作る実験プロジェクト「AI副業実験室」が運営しています。</p>
+<h3>注意事項</h3>
+<p>掲載情報は確認日時点のものです。営業時間・料金・休業日は変わることがあります。お出かけ前に各施設の公式サイトで最新情報をご確認ください。費用は目安であり、実際の金額を保証するものではありません。</p>
+<h3>プライバシーポリシー</h3>
+<p>このアプリはアカウント登録を求めず、個人を特定する情報を収集しません。お気に入りはお使いの端末内（LocalStorage）にのみ保存され、外部に送信されません。</p>
+<h3>アフィリエイト広告に関する表示</h3>
+<p>このアプリには、将来的にアフィリエイト広告（成果報酬型の紹介リンク）が含まれる場合があります。その場合はリンク先を広告であることが分かる形で表示します。ガチャの抽選結果は、アフィリエイト報酬の有無や金額によって操作されることはありません。</p>
+<h3>情報の訂正・問い合わせ窓口</h3>
+<p>（準備中）掲載情報の誤りに気づかれた場合の連絡先は、本番公開時にここへ掲載します。</p>
+</section>
+</main>
 
-<div class="card">
-<p class="label">地域は？</p>
-<div class="opts" role="radiogroup" id="regionOpts">
-<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="all">指定なし</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="mie">三重</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="nagoya">名古屋</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="osaka">大阪</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="kyoto">京都</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="kobe">神戸</button>
-<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="tokyo">東京</button>
-</div>
-</div>
+<footer class="site-footer">
+<p>大人の休日ガチャ（開発版）／ AI副業実験室</p>
+</footer>
 
-<button id="gachaBtn">ガチャを回す</button>
-
-<div class="card" id="result">
-<p class="label">今日の休日は…</p>
-<div id="rTitle"></div>
-<p id="rDesc"></p>
-<div class="meta">
-<span id="rTime"></span>
-<span id="rCost"></span>
-<span id="rSeason" class="season" style="display:none"></span>
-<span id="rSpot" class="spot" style="display:none"></span>
-</div>
-<p id="rCostNote"></p>
-<div id="rShops"></div>
-<div id="rSched"></div>
-<div class="row">
-<button class="sub-btn" id="againBtn">もう一度回す</button>
-<button class="sub-btn" id="copyBtn">内容をコピー</button>
-</div>
-<button id="favBtn">★ お気に入りに保存</button>
-<div id="copyMsg"></div>
-</div>
-
-<div class="card">
-<p class="label">お気に入り</p>
-<p id="favEmpty">まだ保存がありません。気に入ったプランが出たら「お気に入りに保存」を押してください。</p>
-<ul id="favList"></ul>
-</div>
-
-<footer>会員登録不要 ・ 個人情報は収集しません（お気に入りはこの端末の中だけに保存されます）<br>店舗情報と評価は2026年12月3日時点の食べログ表示です（評価は変動します）</footer>
-</div>
-
-<script>
-const PLANS = [
-// ===== 基本の36プラン =====
-{t:"近場の温泉で日帰り入浴", d:"車で30分圏内の温泉へ。露天風呂と休憩所でのんびり過ごし、帰りに地元の和菓子を買う半日プラン。", b:2, who:["solo","duo","family"], mood:["relax","refresh"], time:"半日", cost:"〜5,000円", r:"all"},
-{t:"公園ピクニックと読書", d:"地元のパン屋でサンドイッチを買い、大きな公園の木陰で読書。読みかけの本を持っていくのがおすすめ。", b:1, who:["solo","duo","family"], mood:["relax"], time:"半日", cost:"〜1,500円", r:"all"},
-{t:"喫茶店を2軒はしご", d:"午前は老舗喫茶店でモーニング、午後は雰囲気の違うカフェで読書や手帳時間。移動は徒歩で街の景色も楽しむ。", b:1, who:["solo","duo"], mood:["relax","culture"], time:"2〜3時間", cost:"〜2,500円", r:"all"},
-{t:"電車で終点まで行ってみる", d:"いつもの路線の終点まで乗り、知らない駅前を散策する小さな旅。駅前の食堂でランチをして帰る。", b:1, who:["solo","duo"], mood:["relax"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"ベランダ・庭でゆっくり朝食", d:"休みの朝だけ少し手をかけて朝食を作り、外の空気を感じながら食べる。コーヒーを淹れる時間も楽しみのうち。", b:1, who:["solo","duo","family"], mood:["relax"], time:"1時間", cost:"〜1,000円", r:"all"},
-{t:"温泉宿に一泊して何もしない", d:"チェックインしたら外出せず、温泉と食事と部屋でのんびり。たまには「何もしない贅沢」を満喫する。", b:4, who:["duo","family"], mood:["relax","refresh"], time:"1泊2日", cost:"20,000円〜", r:"all"},
-{t:"星空ドライブ", d:"街明かりの少ない場所まで夕方からドライブ。温かい飲み物を持って星を眺める静かな夜。", b:1, who:["solo","duo"], mood:["relax"], time:"夜 2〜3時間", cost:"〜2,000円（燃料代）", r:"all"},
-{t:"軽登山・ハイキング", d:"標高500m前後の低山へ。頂上で食べるおにぎりと、帰りのソフトクリームがご褒美。", b:1, who:["solo","duo","family"], mood:["active","refresh"], time:"半日〜1日", cost:"〜2,000円", r:"all"},
-{t:"川沿いサイクリング", d:"レンタサイクルで川沿いの道を往復。途中のカフェで休憩しながら風を感じる半日。", b:1, who:["solo","duo"], mood:["active"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"ゴルフ打ちっぱなし＋ランチ", d:"午前中に練習場で汗を流し、近くの定食屋でランチ。気持ちよく打てたかで満足度が決まる。", b:2, who:["solo","duo"], mood:["active"], time:"半日", cost:"〜6,000円", r:"all"},
-{t:"海釣り・釣り堀体験", d:"道具はレンタルでOK。釣れた魚をその場で調理してくれる施設なら昼食まで楽しめる。", b:2, who:["solo","family"], mood:["active"], time:"半日", cost:"〜5,000円", r:"all"},
-{t:"ジム体験＋サウナ", d:"体験利用で軽く運動したあと、サウナでしっかり整える。運動習慣のきっかけ作りにも。", b:1, who:["solo"], mood:["active","refresh"], time:"2〜3時間", cost:"〜2,000円", r:"all"},
-{t:"10kmウォーキングに挑戦", d:"自宅から歩ける範囲で10kmコースを決めて歩く。ゴール地点のカフェや温泉を目標にすると続きやすい。", b:1, who:["solo","duo"], mood:["active"], time:"半日", cost:"ほぼ0円", r:"all"},
-{t:"地元の名店でランチコース", d:"普段は行かない少し良い店のランチコースを予約。前菜からデザートまでゆっくり味わう大人の休日。", b:3, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜10,000円", r:"all"},
-{t:"市場で朝ごはん", d:"早起きして市場へ。新鮮な海鮮丼の朝ごはんと、夕食用の食材の買い物をセットで楽しむ。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"午前中", cost:"〜3,000円", r:"all"},
-{t:"焼肉を思い切り食べる", d:"今日はカロリーを気にしない日。少し良い肉が選べる店で昼から焼肉を楽しむ。", b:2, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜6,000円", r:"all"},
-{t:"そば打ち体験", d:"自分で打ったそばは格別。体験教室で打って、その場で天ぷらと一緒に味わう。", b:2, who:["solo","duo","family"], mood:["gourmet","culture"], time:"半日", cost:"〜4,000円", r:"all"},
-{t:"酒蔵・ワイナリー見学と試飲", d:"地元の酒蔵やワイナリーを見学し、作り手の話を聞きながら試飲。気に入った1本をお土産に。運転手の確保は忘れずに。", b:3, who:["solo","duo"], mood:["gourmet","culture"], time:"半日", cost:"〜8,000円", r:"all"},
-{t:"カウンター寿司のランチ", d:"回らない寿司のカウンターで職人さんのおまかせランチ。たまの贅沢にふさわしい一食。", b:4, who:["solo","duo"], mood:["gourmet"], time:"2時間", cost:"15,000円〜", r:"all"},
-{t:"道の駅めぐりドライブ", d:"道の駅を2〜3か所はしごして地元の野菜や名物を買い集める。夜は買った食材で家飲み。", b:1, who:["solo","duo","family"], mood:["gourmet","relax"], time:"半日", cost:"〜3,000円", r:"all"},
-{t:"岩盤浴・大型スパで半日", d:"岩盤浴と温泉を行き来して、休憩スペースで漫画や昼寝。体の芯から温まってリセットする半日。", b:2, who:["solo","duo"], mood:["refresh","relax"], time:"半日", cost:"〜4,000円", r:"all"},
-{t:"マッサージ＋ヘッドスパ", d:"肩こりと頭の疲れをプロに任せる2時間。終わったあとの視界の明るさに驚くはず。", b:3, who:["solo"], mood:["refresh"], time:"2時間", cost:"〜10,000円", r:"all"},
-{t:"海辺ドライブと夕日", d:"海沿いの道を走り、夕日が見える場所で少し車を停める。それだけで十分リフレッシュできる。", b:1, who:["solo","duo"], mood:["refresh","relax"], time:"半日", cost:"〜2,000円（燃料代）", r:"all"},
-{t:"スマホを置いて街歩き", d:"半日だけスマホを家に置いて、地図も見ずに街を歩く。偶然見つけた店や景色が意外と記憶に残る。", b:1, who:["solo"], mood:["refresh"], time:"2〜3時間", cost:"ほぼ0円", r:"all"},
-{t:"ホテルのデイユース", d:"近場のホテルのデイユースで昼寝と読書と大きなお風呂。自宅でも職場でもない「第三の場所」で休む。", b:3, who:["solo","duo"], mood:["refresh","relax"], time:"半日", cost:"〜8,000円", r:"all"},
-{t:"温泉付きスパで一日贅沢", d:"エステと温泉がセットのスパで一日過ごす特別プラン。自分へのご褒美の日と決めて出かける。", b:4, who:["solo","duo"], mood:["refresh"], time:"1日", cost:"18,000円〜", r:"all"},
-{t:"一人カラオケで発散", d:"昼の安い時間帯に一人カラオケ。採点は気にせず好きな歌を大きな声で歌ってすっきり。", b:1, who:["solo"], mood:["refresh","active"], time:"2時間", cost:"〜1,500円", r:"all"},
-{t:"美術館・博物館の企画展", d:"話題の企画展を観て、ミュージアムショップとカフェまでがセット。音声ガイドを借りると理解が深まる。", b:1, who:["solo","duo"], mood:["culture"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"映画館で話題作", d:"配信ではなく映画館の大きな画面で。終わったあとの感想を話す時間まで楽しむ。", b:1, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜3,000円", r:"all"},
-{t:"陶芸体験", d:"ろくろや手びねりで湯のみや茶碗を作る。完成品が届く数週間後にもう一度楽しめる。", b:2, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜5,000円", r:"all"},
-{t:"歴史ある街並みを散策", d:"ガイドブック片手に城下町や宿場町の古い街並みを歩く。地元の資料館に寄ると見方が変わる。", b:1, who:["solo","duo","family"], mood:["culture","relax"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"料理教室に参加", d:"和食やパンの単発レッスンへ。習った料理がそのまま夕食になる実用的な学びの休日。", b:2, who:["solo","duo"], mood:["culture","gourmet"], time:"半日", cost:"〜6,000円", r:"all"},
-{t:"コンサート・落語の生鑑賞", d:"夜の公演を生で観る特別感。普段聴かないジャンルに挑戦するのも面白い。", b:3, who:["solo","duo"], mood:["culture"], time:"夜 2〜3時間", cost:"〜9,000円", r:"all"},
-{t:"工場見学", d:"食品や自動車などの工場見学へ。作る現場を見る面白さと限定のお土産が楽しみ。事前予約が必要な所が多い。", b:1, who:["solo","family"], mood:["culture"], time:"半日", cost:"〜1,000円", r:"all"},
-{t:"科学館・水族館でのんびり観察", d:"大人だけでも十分楽しい。空いている時間帯を狙うのがコツ。", b:2, who:["family","duo"], mood:["culture"], time:"半日", cost:"〜5,000円", r:"all"},
-{t:"夫婦で日帰り温泉＋会席ランチ", d:"少し良い温泉施設で会席ランチ付きの日帰りプラン。移動少なめで食事と温泉の両方を楽しむ。", b:3, who:["duo"], mood:["gourmet","refresh","relax"], time:"1日", cost:"〜12,000円", r:"all"},
-// ===== 追加プラン（全国） =====
-{t:"図書館で過ごす午後", d:"気になっていた本を3冊借りて、館内の椅子で1冊読み切る。静かな時間そのものが贅沢。", b:1, who:["solo","duo"], mood:["relax","culture"], time:"半日", cost:"0円", r:"all"},
-{t:"川辺・湖畔でぼんやり", d:"折りたたみ椅子と温かい飲み物を持って水辺へ。何もしない時間を意識して作る休日。", b:1, who:["solo","duo"], mood:["relax"], time:"2〜3時間", cost:"〜1,000円", r:"all"},
-{t:"特急列車の小旅行", d:"景色の良い路線の特急に乗って一駅先の町へ。車窓と駅弁を楽しむ、移動そのものが目的の旅。", b:2, who:["solo","duo"], mood:["relax"], time:"半日", cost:"〜6,000円", r:"all"},
-{t:"自宅で映画2本立て", d:"観たかった映画を2本続けて。ポップコーンを手作りすれば、家でも立派な映画館気分。", b:1, who:["solo","duo","family"], mood:["relax","culture"], time:"半日", cost:"〜1,000円", r:"all"},
-{t:"朝風呂＋モーニング", d:"近所の銭湯や温泉の朝風呂に入ってから、喫茶店のモーニング。朝のうちに休日が充実する組み合わせ。", b:1, who:["solo","duo"], mood:["relax","refresh"], time:"午前中", cost:"〜2,000円", r:"all"},
-{t:"高原・展望台ドライブ", d:"見晴らしの良い高原や展望台までドライブ。途中の直売所で野菜を買って帰る。", b:2, who:["solo","duo","family"], mood:["relax"], time:"半日〜1日", cost:"〜4,000円", r:"all"},
-{t:"ボルダリング体験", d:"初心者コースのあるジムで挑戦。全身運動で、登れたときの達成感が大きい。", b:2, who:["solo","duo"], mood:["active"], time:"2〜3時間", cost:"〜4,000円", r:"all"},
-{t:"グラウンドゴルフ・パークゴルフ", d:"道具はレンタル可。気軽に始められて、家族みんなで同じコースを回れるのが魅力。", b:1, who:["duo","family"], mood:["active"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"乗馬体験", d:"引き馬ではなく、レッスン形式の体験乗馬へ。馬と触れ合う非日常が味わえる。", b:3, who:["solo","duo"], mood:["active"], time:"半日", cost:"〜9,000円", r:"all"},
-{t:"カヌー・SUP体験", d:"湖や穏やかな川での体験ツアー。水の上に浮かぶ感覚は一度味わうとやみつきになる。", b:3, who:["duo","family"], mood:["active"], time:"半日", cost:"〜8,000円", r:"all", s:"夏"},
-{t:"日帰りスキー・スノボ", d:"レンタル一式で手ぶら日帰り。午前中に滑って、午後は温泉に入って帰る欲張りプラン。", b:3, who:["solo","duo","family"], mood:["active"], time:"1日", cost:"〜12,000円", r:"all", s:"冬"},
-{t:"市民プールで泳ぐ＋サウナ", d:"無理のない距離を泳いで、サウナと水風呂で整える。安くて確実なリフレッシュ。", b:1, who:["solo"], mood:["active","refresh"], time:"2時間", cost:"〜1,500円", r:"all"},
-{t:"パン屋めぐり", d:"評判のパン屋を3軒回って食べ比べ。明日の朝食分まで買って帰るのが正解。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"午前中", cost:"〜2,500円", r:"all"},
-{t:"ラーメンの名店に並ぶ", d:"行列覚悟の名店へ開店前に到着。並ぶ時間も含めてイベントとして楽しむ一杯。", b:1, who:["solo","duo"], mood:["gourmet"], time:"2時間", cost:"〜1,500円", r:"all"},
-{t:"郷土料理の店で昼食", d:"住んでいる県の郷土料理を出す店へ。知っているようで知らない地元の味を再発見する。", b:2, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜5,000円", r:"all"},
-{t:"ホテルのランチビュッフェ", d:"少し良いホテルのビュッフェで、少量ずつたくさんの料理を。デザートまでが本番。", b:3, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜9,000円", r:"all"},
-{t:"フレンチのフルコースディナー", d:"記念日でなくても行っていい。年に数回の贅沢として、前菜からデザートまでコースを堪能する夜。", b:4, who:["duo"], mood:["gourmet"], time:"夜 2〜3時間", cost:"18,000円〜", r:"all"},
-{t:"家で本格コース料理に挑戦", d:"買い出しから始めて、前菜・メイン・デザートを作る。料理そのものを趣味として楽しむ一日。", b:2, who:["solo","duo","family"], mood:["gourmet","culture"], time:"1日", cost:"〜6,000円", r:"all"},
-{t:"コーヒー飲み比べ", d:"豆の種類が豊富な店で、産地の違うコーヒーを飲み比べ。気に入った豆を100gだけ買って帰る。", b:2, who:["solo","duo"], mood:["gourmet","culture"], time:"2時間", cost:"〜3,500円", r:"all"},
-{t:"商店街で食べ歩き", d:"昔ながらの商店街で、コロッケや団子をつまみ歩き。総菜を買えば夕食の準備まで完了。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"理容室でシェービング＋マッサージ", d:"顔そりとマッサージのフルコース。終わったあとのすっきり感は理容室ならでは。", b:2, who:["solo"], mood:["refresh"], time:"1〜2時間", cost:"〜5,000円", r:"all"},
-{t:"ヨガ・ピラティス体験", d:"体験レッスンで体の硬さを実感するのも収穫。呼吸を整える時間は頭のリフレッシュにもなる。", b:1, who:["solo","duo"], mood:["refresh","active"], time:"2時間", cost:"〜2,000円", r:"all"},
-{t:"足湯めぐり", d:"温泉地の無料・格安の足湯をいくつか回る。タオル1枚持てば気軽に楽しめる。", b:1, who:["solo","duo","family"], mood:["refresh","relax"], time:"半日", cost:"〜1,000円", r:"all"},
-{t:"少し遠くの絶景露天温泉", d:"いつもより少し足を延ばして、景色の良い露天風呂の日帰り温泉へ。移動時間も休日の一部。", b:3, who:["duo","family"], mood:["refresh","relax"], time:"1日", cost:"〜9,000円", r:"all"},
-{t:"ホテルのアフタヌーンティー", d:"景色の良いラウンジで、甘いものとお茶をゆっくり。非日常の空気を味わう午後。", b:3, who:["duo"], mood:["refresh","gourmet"], time:"2時間", cost:"〜8,000円", r:"all"},
-{t:"予定を入れない日", d:"今日はあえて何も決めない。起きた時間から、その時の気分で動く。休み上手への第一歩。", b:1, who:["solo"], mood:["refresh","relax"], time:"1日", cost:"0円", r:"all"},
-{t:"寄席・演芸場へ", d:"落語や漫才を生で観る午後。出演者を調べずに行く「運試し鑑賞」も面白い。", b:1, who:["solo","duo"], mood:["culture"], time:"半日", cost:"〜3,000円", r:"all"},
-{t:"プラネタリウム", d:"満天の星の解説を聞きながらウトウトするのも正解。季節の星座を覚えて帰る。", b:1, who:["solo","duo","family"], mood:["culture","relax"], time:"2時間", cost:"〜1,500円", r:"all"},
-{t:"骨董市・蚤の市", d:"掘り出し物を探して市をぶらぶら。買わなくても、古い道具を見るだけで楽しい。", b:1, who:["solo","duo"], mood:["culture"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"書道・絵画の1日体験", d:"大人の習い事の体験レッスンへ。集中して手を動かす時間は、頭の切り替えに効く。", b:2, who:["solo","duo"], mood:["culture"], time:"半日", cost:"〜4,000円", r:"all"},
-{t:"大人の社会見学ツアー", d:"ダム、市場、インフラ施設などの見学ツアーへ。仕組みを知ると、いつもの景色が違って見える。", b:2, who:["solo"], mood:["culture"], time:"1日", cost:"〜5,000円", r:"all"},
-{t:"ライブハウスで生演奏", d:"ジャズやアコースティックの小さなライブへ。配信では味わえない空気の振動を楽しむ夜。", b:2, who:["solo","duo"], mood:["culture"], time:"夜 2時間", cost:"〜5,000円", r:"all"},
-{t:"神社仏閣めぐりと御朱印", d:"地元の神社仏閣を3か所回って御朱印をいただく。静かな境内の空気で気持ちが整う。", b:1, who:["solo","duo","family"], mood:["culture","relax"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"歌舞伎・文楽の鑑賞", d:"イヤホンガイドを借りれば初心者でも楽しめる。伝統芸能の舞台の迫力は生ならでは。", b:4, who:["solo","duo"], mood:["culture"], time:"半日", cost:"15,000円〜", r:"all"},
-{t:"スーパー銭湯めぐり", d:"行ったことのないスーパー銭湯を開拓。サウナと水風呂の相性で自分なりのランキングを作る。", b:1, who:["solo","duo","family"], mood:["refresh"], time:"半日", cost:"〜1,500円", r:"all"},
-{t:"中古レコード・古本屋めぐり", d:"若い頃に聴いたレコードや、絶版の本を探す宝探し。見つけたときの喜びは格別。", b:1, who:["solo"], mood:["culture","relax"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"動物園でのんびり観察", d:"人気者の前だけではなく、空いている獣舎でのんびり観察。お弁当持参も楽しい。", b:1, who:["family","duo"], mood:["relax","culture"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"植物園・バラ園", d:"季節の花を見に植物園へ。温室のカフェで休憩しながら、ゆっくり一周する。", b:1, who:["solo","duo","family"], mood:["relax","culture"], time:"半日", cost:"〜1,500円", r:"all", s:"春"},
-{t:"手ぶらバーベキュー", d:"食材も道具も用意してくれる施設で手ぶらBBQ。準備と片付けがない分、食べることに集中できる。", b:2, who:["family","duo"], mood:["gourmet","active"], time:"半日", cost:"〜6,000円", r:"all"},
-{t:"果物狩り", d:"季節の果物狩りへ。もぎたての味はスーパーのものとは別物。お土産分も忘れずに。", b:2, who:["family","duo"], mood:["gourmet"], time:"半日", cost:"〜4,000円", r:"all", s:"秋"},
-{t:"夜景ドライブ", d:"夕食後に出発して夜景スポットへ。昼とは違う街の表情を見に行く大人のドライブ。", b:1, who:["duo","solo"], mood:["relax","refresh"], time:"夜 2時間", cost:"〜1,500円（燃料代）", r:"all"},
-{t:"鉄道博物館・車両基地見学", d:"往年の車両や運転シミュレーターを楽しむ。鉄道好きでなくても、仕組みの展示は見応えがある。", b:1, who:["solo","family"], mood:["culture"], time:"半日", cost:"〜2,000円", r:"all"},
-{t:"牧場体験", d:"乳しぼりや餌やり、作りたてのソフトクリーム。のどかな景色の中で過ごす半日。", b:2, who:["family"], mood:["culture","active"], time:"半日", cost:"〜4,000円", r:"all"},
-{t:"陶芸＋温泉の欲張りプラン", d:"午前は陶芸体験、午後は近くの温泉へ。作る楽しさと癒やしを同じ日に。", b:3, who:["duo","family"], mood:["culture","refresh"], time:"1日", cost:"〜9,000円", r:"all"},
-{t:"評判の居酒屋で昼飲み", d:"昼から開いている評判の居酒屋で、名物の一品と一杯。休日だけの小さな贅沢。", b:2, who:["solo","duo"], mood:["gourmet"], time:"2時間", cost:"〜4,000円", r:"all"},
-{t:"展望レストランでランチ", d:"高層階の展望レストランで景色を見ながらランチ。記念日でない日にも使える特別感。", b:4, who:["duo"], mood:["gourmet"], time:"2時間", cost:"16,000円〜", r:"all"},
-// ===== 地域プラン =====
-{t:"伊勢・赤福本店で赤福と抹茶", d:"お伊勢参りのあとは赤福本店で出来たての赤福を。五十鈴川を眺めながら一息つくのが定番の楽しみ。", b:1, who:["solo","duo","family"], mood:["gourmet","culture"], time:"半日", cost:"〜2,000円", r:"mie", spot:"赤福本店（伊勢市）／最寄り：五十鈴川駅"},
-{t:"湯の山温泉 アクアイグニス片岡温泉", d:"温泉と食の複合施設で、日帰り入浴と地元食材のランチ。湯上がりのジェラートも人気。", b:2, who:["duo","family"], mood:["refresh","relax"], time:"半日", cost:"〜6,000円", r:"mie", spot:"アクアイグニス 片岡温泉（菰野町）／最寄り：湯の山温泉駅 徒歩約8分"},
-{t:"長島温泉・ナガシマスパーランド", d:"絶叫系で発散するも、湯あみの島でのんびりするもよし。桑名からバスで約20分。", b:2, who:["family","duo"], mood:["active","refresh"], time:"1日", cost:"〜7,000円", r:"mie", spot:"ナガシマスパーランド（桑名市）／最寄り：桑名駅からバス約20分"},
-{t:"熱田・あつた蓬莱軒 本店でひつまぶし", d:"名古屋名物のひつまぶしを本店で。まずはそのまま、次に薬味、出汁で〆る三段階を楽しむ。", b:3, who:["duo","family"], mood:["gourmet"], time:"2時間", cost:"〜9,000円", r:"nagoya", spot:"あつた蓬莱軒 本店（名古屋市熱田区）"},
-{t:"名古屋城と本丸御殿", d:"復元された本丸御殿の豪華な室内は必見。金シャチ横丁での食べ歩きとセットで。", b:1, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜2,000円", r:"nagoya", spot:"名古屋城（名古屋市中区）"},
-{t:"熱田神宮の参拝と散策", d:"大きな楠に囲まれた静かな境内をゆっくり歩く。参拝後は近くの老舗で一休み。", b:1, who:["solo","duo","family"], mood:["culture","relax"], time:"半日", cost:"〜1,500円", r:"nagoya", spot:"熱田神宮（名古屋市熱田区）"},
-{t:"難波・551蓬莱 本店と新世界の串カツ", d:"本店で豚まんを買って、新世界で串カツをはしご。大阪の味を一度に楽しむ欲張りプラン。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"半日", cost:"〜3,000円", r:"osaka", spot:"551蓬莱 本店（大阪・難波）"},
-{t:"大阪城公園を散策", d:"天守閣と公園の散策をセットで。堀の周りを一周すると、思った以上の運動量になる。", b:1, who:["solo","duo","family"], mood:["culture","relax"], time:"半日", cost:"〜2,000円", r:"osaka", spot:"大阪城（大阪市中央区）"},
-{t:"海遊館で海の生き物観察", d:"ジンベエザメのいる大水槽は大人でも見入ってしまう。近くの観覧車とセットも楽しい。", b:2, who:["family","duo"], mood:["culture"], time:"半日", cost:"〜5,000円", r:"osaka", spot:"海遊館（大阪市港区）"},
-{t:"嵐山の竹林と渡月橋", d:"朝早めに行くと静かな竹林を歩ける。渡月橋を渡って、川沿いのカフェで一休み。", b:1, who:["solo","duo","family"], mood:["relax","culture"], time:"半日", cost:"〜2,000円", r:"kyoto", spot:"嵐山（京都市右京区）"},
-{t:"清水寺と二年坂・三年坂", d:"清水の舞台からの眺めと、坂道の店めぐり。朝の早い時間が人混みを避けるコツ。", b:1, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜2,500円", r:"kyoto", spot:"清水寺（京都市東山区）"},
-{t:"錦市場で食べ歩き", d:"「京の台所」で、湯葉や玉子焼きをつまみながら歩く。夕食用の食材もここで揃う。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"半日", cost:"〜3,000円", r:"kyoto", spot:"錦市場（京都市中京区）"},
-{t:"神戸にしむら珈琲店 中山手本店でモーニング", d:"重厚な雰囲気の本店で、ゆったりモーニング。神戸の一日はここから始めたい。", b:1, who:["solo","duo"], mood:["gourmet","relax"], time:"2時間", cost:"〜2,000円", r:"kobe", spot:"神戸にしむら珈琲店 中山手本店（神戸市中央区）"},
-{t:"布引ハーブ園ロープウェイ", d:"ロープウェイで上がるハーブ園。神戸の街と海を見下ろしながら、園内をのんびり散策。", b:2, who:["duo","family"], mood:["relax"], time:"半日", cost:"〜4,000円", r:"kobe", spot:"神戸布引ハーブ園（神戸市中央区）／新神戸駅すぐ"},
-{t:"南京町で食べ歩き", d:"老祥記の豚饅頭をはじめ、小さな名物を少しずつ。元町商店街の散策とセットで。", b:1, who:["solo","duo","family"], mood:["gourmet"], time:"半日", cost:"〜2,500円", r:"kobe", spot:"南京町（神戸市中央区）／元町駅すぐ"},
-{t:"浅草寺と仲見世通り", d:"雷門から仲見世を歩いて浅草寺へ。人形焼や揚げまんじゅうの食べ歩きも欠かせない。", b:1, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜2,000円", r:"tokyo", spot:"浅草寺（東京都台東区）"},
-{t:"東京スカイツリーの展望台", d:"地上450mからの眺めは圧巻。ソラマチでの食事や買い物とセットで半日楽しめる。", b:2, who:["solo","duo","family"], mood:["culture"], time:"半日", cost:"〜5,000円", r:"tokyo", spot:"東京スカイツリー（東京都墨田区）"},
-{t:"築地場外市場で朝ごはん", d:"移転後も場外市場は健在。玉子焼きや海鮮丼の朝ごはんと、乾物や道具の買い物を楽しむ。", b:1, who:["solo","duo"], mood:["gourmet"], time:"午前中", cost:"〜3,000円", r:"tokyo", spot:"築地場外市場（東京都中央区）"}
-];
-
-const state = { budget: 2, who: "solo", mood: "relax", region: "all"};
-let lastIndex = -1;
-let recentIndices = [];
-let currentShops = [];
-let currentIdx = -1;
-let current = null;
-let currentSched = [];
-
-function selectOpt(box, el){
-box.querySelectorAll(".opt").forEach(o => { o.classList.remove("sel"); o.setAttribute("aria-checked","false"); o.tabIndex = -1; });
-el.classList.add("sel"); el.setAttribute("aria-checked","true"); el.tabIndex = 0;
-}
-function bindOpts(id, key, isNum){
-const box = document.getElementById(id);
-const opts = Array.from(box.querySelectorAll(".opt"));
-// 初期状態: 選択済みがTabで止まれる。選択済みが無いグループは先頭をTab対象にする
-let sel = box.querySelector(".opt.sel") || opts[0];
-opts.forEach(o => { o.tabIndex = (o === sel) ? 0 : -1; o.setAttribute("aria-checked", o === sel ? "true" : "false"); });
-function apply(el){ selectOpt(box, el); state[key] = isNum ? parseInt(el.dataset.v, 10) : el.dataset.v; }
-box.addEventListener("click", e => {
-const el = e.target.closest(".opt");
-if(!el) return;
-apply(el);
-});
-box.addEventListener("keydown", e => {
-const el = e.target.closest(".opt");
-if(!el) return;
-const i = opts.indexOf(el);
-let target = null;
-if(e.key === "ArrowRight" || e.key === "ArrowDown") target = opts[(i + 1) % opts.length];
-else if(e.key === "ArrowLeft" || e.key === "ArrowUp") target = opts[(i - 1 + opts.length) % opts.length];
-else if(e.key === "Home") target = opts[0];
-else if(e.key === "End") target = opts[opts.length - 1];
-else if(e.key === " " || e.key === "Enter"){ e.preventDefault(); apply(el); return; }
-else return;
-e.preventDefault();
-apply(target);
-target.focus();
-});
-}
-bindOpts("budgetOpts", "budget", true);
-bindOpts("whoOpts", "who", false);
-bindOpts("moodOpts", "mood", false);
-bindOpts("regionOpts", "region", false);
-function setSelection(id, key, value){
-const box = document.getElementById(id);
-const el = box.querySelector('.opt[data-v="' + value + '"]');
-if(!el) return;
-selectOpt(box, el);
-state[key] = value;
-}
-
-function regionOK(p){
-return state.region === "all" || p.r === "all" || p.r === state.region;
-}
-function pick(){
-const all = PLANS.map((p,i)=>i);
-let pool = all.filter(i => PLANS[i].b <= state.budget && PLANS[i].who.includes(state.who) && PLANS[i].mood.includes(state.mood) && regionOK(PLANS[i]));
-if(pool.length === 0) pool = all.filter(i => PLANS[i].who.includes(state.who) && PLANS[i].mood.includes(state.mood) && regionOK(PLANS[i]));
-if(pool.length === 0) pool = all.filter(i => PLANS[i].mood.includes(state.mood) && regionOK(PLANS[i]));
-if(pool.length === 0) pool = all.filter(i => PLANS[i].mood.includes(state.mood));
-// 気分の違いを出す: 選んだ気分が「主たる気分(mood[0])」のプランを優先する。
-// 例: ハイキングは主=アクティブなので、リフレッシュ選択時は温泉・スパ等の主=リフレッシュが先に出る
-const primary = pool.filter(i => PLANS[i].mood[0] === state.mood);
-if(primary.length >= 2) pool = primary;
-// 引き直し対策: 直前だけでなく直近5件を避ける（候補が足りない場合は段階的に緩める）
-let candidates = pool.filter(i => !recentIndices.includes(i));
-if(candidates.length === 0) candidates = pool.filter(i => i !== lastIndex);
-if(candidates.length === 0) candidates = pool;
-const idx = candidates[Math.floor(Math.random() * candidates.length)];
-lastIndex = idx;
-recentIndices.push(idx);
-if(recentIndices.length > 5) recentIndices.shift();
-currentIdx = idx;
-return PLANS[idx];
-}
-
-function seasonNow(){
-const m = new Date().getMonth() + 1;
-if(m >= 3 && m <= 5) return "春";
-if(m >= 6 && m <= 8) return "夏";
-if(m >= 9 && m <= 11) return "秋";
-return "冬";
-}
-
-const LUNCH = {
-gourmet:["地元の名店で和食ランチ","評判の洋食店でランチコース","市場の近くの海鮮丼","老舗そば店で天ざる","イタリアンのパスタランチセット","地元で人気の町中華の定食"],
-relax:["景色の見えるカフェでランチ","パン屋で買って公園ランチ","道の駅の食堂で地元定食","喫茶店のナポリタンとコーヒー","おにぎり専門店でテイクアウトして外で昼食"],
-active:["がっつり定食でエネルギー補給","うどん・そばでサッと昼食","カレー専門店でランチ","食堂のボリューム定食"],
-refresh:["野菜多めのヘルシーランチ","スープとサラダのカフェランチ","和食の小鉢が並ぶ定食"],
-culture:["老舗の洋食店でランチ","施設内のカフェで軽めのランチ","商店街の定食屋で昼食","駅前の人気店でランチ"]
-};
-const CAFE = ["老舗喫茶店でコーヒーとケーキ","自家焙煎の店で淹れたてコーヒー","和カフェで抹茶と和菓子","ベーカリーカフェでおやつタイム","静かなカフェで読書タイム"];
-const DINNER = ["地元の評判の居酒屋で旬の料理","駅前の居酒屋で夕食","回転寿司で気軽に夕食","焼肉店で夕食","イタリアンでパスタとワイン","買って帰った食材で家ごはん"];
-const SECOND = ["近くの直売所や道の駅で買い物","商店街をぶらぶら散策","近くの公園や神社で散歩","書店や雑貨店をのぞく","お土産を買う"];
-
-// 食べログ掲載の実在店（2026-12-03確認。s=食べログ評価、nullは未確認。t=予算の目安区分）
-const SHOPS = {
-mie:{
-lunch:[
-{n:"すし久", g:"郷土料理・手こね寿司", a:"伊勢・おかげ横丁／五十鈴川駅", s:null, t:1},
-{n:"名代伊勢うどん 山口屋", g:"うどん", a:"伊勢市／伊勢市駅", s:"3.50", t:1},
-{n:"和田金", g:"すき焼き", a:"松阪／松阪駅", s:"4.14", t:4}],
-cafe:[
-{n:"赤福 本店", g:"甘味処・和菓子", a:"伊勢・おかげ横丁／五十鈴川駅", s:"3.59", t:1},
-{n:"五十鈴川カフェ", g:"カフェ・喫茶店", a:"伊勢・おかげ横丁／五十鈴川駅", s:"3.63", t:1}],
-dinner:[
-{n:"一升びん 本店", g:"焼肉", a:"松阪／松阪駅", s:"3.74", t:2},
-{n:"牛銀本店", g:"すき焼き・鍋", a:"松阪／松阪駅", s:"3.73", t:3}]
-},
-nagoya:{
-lunch:[
-{n:"あつた蓬莱軒 本店", g:"うなぎ・ひつまぶし", a:"熱田／熱田神宮伝馬町駅", s:"3.72", t:2},
-{n:"煮込うどん 山本屋本店 エスカ店", g:"味噌煮込みうどん", a:"名古屋駅・エスカ地下街", s:"3.55", t:1},
-{n:"みそかつ 矢場とん 矢場町本店", g:"とんかつ", a:"矢場町／矢場町駅", s:"3.48", t:1}],
-cafe:[
-{n:"コンパル 大須本店", g:"喫茶店", a:"大須／上前津駅", s:"3.47", t:1},
-{n:"ボンボン", g:"喫茶店・ケーキ", a:"高岳／高岳駅", s:"3.63", t:1}],
-dinner:[
-{n:"世界の山ちゃん 本店", g:"居酒屋・手羽先", a:"栄／栄駅", s:"3.39", t:2},
-{n:"味仙 今池本店", g:"台湾料理・ラーメン", a:"今池／今池駅", s:"3.49", t:1}]
-},
-osaka:{
-lunch:[
-{n:"自由軒 難波本店", g:"洋食・カレー", a:"難波／なんば駅", s:null, t:1},
-{n:"北極星 心斎橋本店", g:"オムライス・洋食", a:"心斎橋／大阪難波駅", s:"3.46", t:1},
-{n:"明治軒", g:"洋食", a:"心斎橋／心斎橋駅", s:"3.49", t:1}],
-cafe:[
-{n:"純喫茶 アメリカン", g:"喫茶店", a:"道頓堀／なんば駅", s:"3.64", t:1},
-{n:"マヅラ喫茶店", g:"喫茶店", a:"梅田・大阪駅前第1ビル／北新地駅", s:"3.59", t:1}],
-dinner:[
-{n:"美津の", g:"お好み焼き", a:"道頓堀／なんば駅", s:"3.54", t:1},
-{n:"元祖串かつ だるま 新世界総本店", g:"串揚げ・居酒屋", a:"新世界／動物園前駅", s:"3.48", t:1}]
-},
-kyoto:{
-lunch:[
-{n:"山元麺蔵", g:"うどん", a:"東山・岡崎／東山駅", s:"3.94", t:1},
-{n:"いづ重", g:"寿司・鯖寿司", a:"祇園／祇園四条駅", s:"3.58", t:2},
-{n:"総本家にしんそば 松葉 本店", g:"そば", a:"祇園／祇園四条駅", s:null, t:1}],
-cafe:[
-{n:"イノダコーヒ 本店", g:"喫茶店", a:"三条堺町／烏丸御池駅", s:"3.54", t:1},
-{n:"スマート珈琲店", g:"喫茶店・パンケーキ", a:"寺町三条／京都市役所前駅", s:"3.71", t:1}],
-dinner:[
-{n:"神馬", g:"居酒屋・郷土料理", a:"千本中立売／北野白梅町駅", s:"3.73", t:3},
-{n:"蛸長", g:"おでん・日本酒バー", a:"祇園・宮川筋／祇園四条駅", s:"3.72", t:3}]
-},
-kobe:{
-lunch:[
-{n:"グリル一平 三宮店", g:"洋食・オムライス", a:"三宮／三宮駅", s:"3.70", t:1},
-{n:"欧風料理 もん", g:"洋食・とんかつ", a:"三宮／神戸三宮駅", s:"3.68", t:2},
-{n:"ステーキランド 神戸店", g:"ステーキ・鉄板焼き", a:"三宮／神戸三宮駅", s:"3.52", t:1}],
-cafe:[
-{n:"神戸にしむら珈琲店 中山手本店", g:"喫茶店・ケーキ", a:"中山手通／三宮駅", s:"3.46", t:1},
-{n:"カフェ フロインドリーブ 本店", g:"カフェ・サンドイッチ", a:"生田町／新神戸駅", s:"3.73", t:1}],
-dinner:[
-{n:"金時食堂", g:"食堂", a:"元町／旧居留地・大丸前駅", s:"3.49", t:1},
-{n:"播州地酒 ひの", g:"居酒屋・日本酒バー", a:"三宮／神戸三宮駅", s:"3.64", t:3}]
-},
-tokyo:{
-lunch:[
-{n:"たいめいけん", g:"洋食・オムライス", a:"日本橋室町／三越前駅", s:null, t:1},
-{n:"煉瓦亭", g:"洋食", a:"銀座／銀座駅", s:"3.49", t:1},
-{n:"ヨシカミ 浅草店", g:"洋食・ステーキ", a:"浅草／浅草駅", s:"3.71", t:2}],
-cafe:[
-{n:"カフェ・ド・ランブル", g:"喫茶店・珈琲専門店", a:"銀座／新橋駅", s:"3.77", t:1},
-{n:"トリコロール 本店", g:"喫茶店・ケーキ", a:"銀座／東銀座駅", s:"3.75", t:1}],
-dinner:[
-{n:"どぜう飯田屋", g:"どじょう・うなぎ・鍋", a:"西浅草／浅草駅", s:"3.49", t:3},
-{n:"鍵屋", g:"居酒屋", a:"根岸／鶯谷駅", s:"3.49", t:2}]
-}
-};
-
-function shopLine(kind, shop){
-return kind + "：" + shop.n + "（" + shop.g + "／" + shop.a + (shop.s ? "、食べログ" + shop.s : "") + "）";
-}
-const SHOP_BUDGET_LABEL = {1:"〜3,000円区分（プラン予算の目安）",2:"〜8,000円区分（プラン予算の目安）",3:"〜15,000円区分（プラン予算の目安）",4:"15,000円〜区分（プラン予算の目安）"};
-function shopDetailHTML(kind, shop){
-let sub = "ジャンル：" + shop.g + " ／ エリア・最寄り：" + shop.a + " ／ 予算区分：" + (SHOP_BUDGET_LABEL[shop.t] || "");
-if(shop.s) sub += " ／ 食べログ評価：" + shop.s + "（2026年12月3日時点）";
-return '<div class="shop-detail"><span class="shop-kind">' + kind + '</span><span class="shop-name">' + shop.n + '</span><span class="shop-sub">' + sub + '</span></div>';
-}
-function pickShop(list, seed){
-let cands = list.filter(s => s.t <= state.budget);
-if(cands.length === 0) cands = list;
-return pickFrom(cands, seed);
-}
-
-function pickFrom(pool, seed){ return pool[Math.abs(seed) % pool.length]; }
-
-function buildSchedule(p, idx, region){
-let lunch = pickFrom(LUNCH[p.mood[0]] || LUNCH.relax, idx);
-let cafe = pickFrom(CAFE, idx + 1);
-let dinner = pickFrom(DINNER, idx + 2);
-const shops = SHOPS[region];
-currentShops = [];
-if(shops){
-const ls = pickShop(shops.lunch, idx), cs = pickShop(shops.cafe, idx + 1), ds = pickShop(shops.dinner, idx + 2);
-lunch = shopLine("昼食", ls);
-cafe = shopLine("カフェ", cs);
-dinner = shopLine("夕食", ds);
-currentShops = [["昼食", ls], ["カフェ", cs], ["夕食", ds]];
-}
-const second = pickFrom(SECOND, idx + 3);
-const mealMain = /ランチ|ディナー|コース|ビュッフェ|アフタヌーンティー|モーニング|昼飲み|食べ歩き/.test(p.t);
-const lunchSlot = mealMain ? pickFrom(SECOND, idx + 5) : lunch;
-const main = p.spot ? p.t + "（" + p.spot + "）" : p.t;
-const home = /自宅|家で|ベランダ|庭で|予定を入れない/.test(p.t);
-const go = home ? "自宅でスタート" : "自宅を出発";
-const back = home ? "その後は自由時間" : "帰宅";
-const tm = p.time;
-if(tm.indexOf("1泊") === 0){
-return [["1日目 9:00", go],["11:00", main],["12:30", lunch],["15:00", cafe],["18:00", "宿で夕食"],["2日目 午前", "チェックアウト後、近くを散策して帰宅"]];
-}
-if(tm.indexOf("夜") === 0){
-return [["17:30", go],["18:00", dinner],["19:30", main],["21:30", back]];
-}
-if(tm === "午前中"){
-return [["8:30", go],["9:00", main],["11:30", lunch],["12:30", back]];
-}
-if(tm === "1時間"){
-return [["8:00", "準備・買い出し"],["8:30", main],["9:30", back]];
-}
-if(tm === "1〜2時間" || tm === "2時間"){
-return [["10:00", go],["10:30", main],["12:30", lunchSlot],["14:00", back]];
-}
-if(tm === "2〜3時間"){
-return [["9:00", go],["10:00", main],["12:30", lunchSlot],["14:30", cafe],["16:00", back]];
-}
-if(tm === "1日" || tm === "半日〜1日"){
-return [["9:00", go],["10:00", main],["12:30", lunchSlot],["14:00", second],["15:30", cafe],["18:00", dinner],["19:30", back]];
-}
-return [["9:00", go],["10:00", main],["12:30", lunchSlot],["14:30", cafe],["16:00", back]];
-}
-
-const resultBox = document.getElementById("result");
-const rTitle = document.getElementById("rTitle");
-const rDesc = document.getElementById("rDesc");
-const rTime = document.getElementById("rTime");
-const rCost = document.getElementById("rCost");
-const rSeason = document.getElementById("rSeason");
-const rSpot = document.getElementById("rSpot");
-const rSched = document.getElementById("rSched");
-const rCostNote = document.getElementById("rCostNote");
-const rShops = document.getElementById("rShops");
-const copyMsg = document.getElementById("copyMsg");
-const gachaBtn = document.getElementById("gachaBtn");
-const favBtn = document.getElementById("favBtn");
-
-function roll(){
-current = pick();
-resultBox.classList.add("show");
-gachaBtn.disabled = true;
-rTitle.classList.add("rolling");
-rDesc.textContent = "";
-rTime.textContent = "";
-rCost.textContent = "";
-rSeason.style.display = "none";
-rSpot.style.display = "none";
-rSched.innerHTML = "";
-rCostNote.textContent = "";
-rShops.innerHTML = "";
-copyMsg.textContent = "";
-updateFavBtn();
-let n = 0;
-const timer = setInterval(() => {
-const p = PLANS[Math.floor(Math.random() * PLANS.length)];
-rTitle.textContent = p.t;
-n++;
-if(n > 10){
-clearInterval(timer);
-rTitle.classList.remove("rolling");
-rTitle.textContent = current.t;
-rDesc.textContent = current.d;
-rTime.textContent = "所要：" + current.time;
-rCost.textContent = "予算目安（1人あたり）：" + current.cost;
-rCostNote.textContent = state.who === "duo" ? "※予算は1人あたりの目安です。二人分では人数分（おおよそ2人分）が目安になります。" : state.who === "family" ? "※予算は1人あたりの目安です。家族の場合は人数分かかります（子ども料金がある施設もあります）。合計は人数によって変わります。" : "※予算は1人あたりの目安です。";
-if(current.s && current.s === seasonNow()){
-rSeason.textContent = "今の季節におすすめ";
-rSeason.style.display = "";
-}
-if(current.spot){
-rSpot.textContent = current.spot;
-rSpot.style.display = "";
-}
-const effRegion = state.region !== "all" ? state.region : current.r;
-rShops.innerHTML = "";
-currentSched = buildSchedule(current, currentIdx, effRegion);
-rSched.innerHTML = '<div class="sched-title">一日の流れ（目安）</div>' + currentSched.map(function(row){
-return '<div class="sched-row"><div class="sched-time">' + row[0] + '</div><div class="sched-text">' + row[1] + '</div></div>';
-}).join("");
-if(currentShops.length){
-rShops.innerHTML = '<div class="shops-title">立ち寄り候補の実在店（詳細）</div>' + currentShops.map(function(pair){ return shopDetailHTML(pair[0], pair[1]); }).join("");
-}
-updateFavBtn();
-gachaBtn.disabled = false;
-resultBox.scrollIntoView({behavior:"smooth", block:"nearest"});
-}
-}, 70);
-}
-
-gachaBtn.addEventListener("click", roll);
-document.getElementById("againBtn").addEventListener("click", roll);
-
-document.getElementById("copyBtn").addEventListener("click", async () => {
-if(!current) return;
-let text = "\n" + current.t + "\n" + current.d +
-"\n所要：" + current.time + "／予算目安（1人あたり）：" + current.cost +
-"\n※予算は1人あたりです。" + (state.who === "duo" ? "二人分では人数分が目安です。" : state.who === "family" ? "家族の場合は人数分かかります。合計は人数によって変わります。" : "");
-if(currentShops.length){
-text += "\n\n立ち寄り候補の実在店\n" + currentShops.map(function(pair){ const sh = pair[1]; return pair[0] + "：" + sh.n + "（" + sh.g + "／" + sh.a + (sh.s ? "、食べログ" + sh.s : "") + "）"; }).join("\n");
-}
-if(current.spot) text += "\nスポット：" + current.spot;
-if(currentSched.length){
-text += "\n\n一日の流れ（目安）\n" + currentSched.map(function(row){ return row[0] + " " + row[1]; }).join("\n");
-}
-try{
-await navigator.clipboard.writeText(text);
-}catch(e){
-const ta = document.createElement("textarea");
-ta.value = text;
-document.body.appendChild(ta);
-ta.select();
-document.execCommand("copy");
-document.body.removeChild(ta);
-}
-copyMsg.textContent = "コピーしました";
-setTimeout(() => { copyMsg.textContent = "";}, 2500);
-});
-
-// 今週のおすすめ（端末の日付だけで決まる週替わりテーマ。外部通信なし）
-const WEEKLY = [
-{mood:"gourmet", label:"グルメを楽しむ週", desc:"今週は美味しいものを主役に。気分を「グルメ」にして回すと、市場の朝ごはんや名店ランチのプランが優先して出ます。"},
-{mood:"relax", label:"のんびり過ごす週", desc:"今週は予定を詰め込まない休日を。気分を「のんびり」にして回すと、温泉や喫茶店などゆったりしたプランが優先して出ます。"},
-{mood:"active", label:"体を動かす週", desc:"今週は少し体を動かして気分転換を。気分を「アクティブ」にして回すと、ハイキングやサイクリングのプランが優先して出ます。"},
-{mood:"culture", label:"学び・文化の週", desc:"今週は美術館や街歩きなど、知る楽しみを。気分を「学び・文化」にして回すと、文化系のプランが優先して出ます。"},
-{mood:"refresh", label:"リフレッシュの週", desc:"今週は疲れをリセットする休日を。気分を「リフレッシュ」にして回すと、スパやサウナなど整えるプランが優先して出ます。"}
-];
-function weeklyInfo(){
-const now = new Date();
-const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-const jan1 = new Date(monday.getFullYear(), 0, 1);
-const weekNo = Math.floor((monday - jan1) / (7 * 24 * 60 * 60 * 1000));
-const theme = WEEKLY[Math.abs(weekNo) % WEEKLY.length];
-const fmt = d => (d.getMonth() + 1) + "月" + d.getDate() + "日";
-return {theme: theme, range: fmt(monday) + "〜" + fmt(sunday)};
-}
-(function initWeekly(){
-const info = weeklyInfo();
-document.getElementById("weeklyTheme").textContent = info.theme.label;
-document.getElementById("weeklyDesc").textContent = info.theme.desc;
-document.getElementById("weeklyNote").textContent = "対象期間：" + info.range + "（月曜〜日曜）。テーマは毎週月曜に切り替わります。来週開くと別のテーマになっています。";
-document.getElementById("weeklyBtn").addEventListener("click", () => {
-setSelection("moodOpts", "mood", info.theme.mood);
-roll();
-});
-})();
-
-// お気に入り（この端末の中だけに保存）
-const FAV_KEY = "otona_gacha_favs_v1";
-function loadFavs(){
-try{ return JSON.parse(localStorage.getItem(FAV_KEY) || "[]");}
-catch(e){ return [];}
-}
-function saveFavs(favs){
-try{ localStorage.setItem(FAV_KEY, JSON.stringify(favs));}catch(e){}
-}
-function renderFavs(){
-const favs = loadFavs();
-const list = document.getElementById("favList");
-const empty = document.getElementById("favEmpty");
-list.innerHTML = "";
-empty.style.display = favs.length? "none": "";
-favs.forEach(title => {
-const li = document.createElement("li");
-li.textContent = title;
-list.appendChild(li);
-});
-}
-function updateFavBtn(){
-if(!current){ favBtn.textContent = "★ お気に入りに保存"; return;}
-const favs = loadFavs();
-favBtn.textContent = favs.includes(current.t)? "★ お気に入りから外す": "★ お気に入りに保存";
-}
-favBtn.addEventListener("click", () => {
-if(!current) return;
-let favs = loadFavs();
-if(favs.includes(current.t)){
-favs = favs.filter(t => t!== current.t);
-}else{
-favs.push(current.t);
-}
-saveFavs(favs);
-renderFavs();
-updateFavBtn();
-});
-renderFavs();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
