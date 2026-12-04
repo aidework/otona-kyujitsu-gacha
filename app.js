@@ -243,18 +243,22 @@ list.appendChild(li);
 /* 共有（Web Share API、なければテキストをコピー） */
 async function sharePlan() {
 if (!currentPlan) return;
-const text = '' + currentPlan.name + '\n' + currentPlan.intro +
+const text = '【大人の休日ガチャ】' + currentPlan.name + '\n' + currentPlan.intro +
 '\n所要時間：' + currentPlan.durationText + '／1人あたり約' + yen(currentPlan.perPerson.total);
 const url = location.href;
 const msg = document.getElementById('share-msg');
 if (navigator.share) {
-try { await navigator.share({ title: '大人の休日ガチャ', text: text, url: url}); return;}
-catch (e) { return;}
+try { await navigator.share({ title: '大人の休日ガチャ', text: text, url: url }); return; }
+catch (e) {
+if (e && e.name === 'AbortError') return;
+}
 }
 const lineUrl = 'https://social-plugins.line.me/lineit/share?url=' +
 encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
-window.open(lineUrl, '_blank', 'noopener');
-msg.textContent = '共有画面を開きました。';
+const w = window.open(lineUrl, '_blank', 'noopener');
+msg.textContent = w
+? 'LINEの共有画面を開きました。'
+: '共有画面を開けませんでした。ブラウザのポップアップ設定を確認してください。';
 msg.hidden = false;
 }
 
