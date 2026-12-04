@@ -13,16 +13,16 @@
 body{
 margin:0; background:var(--bg); color:var(--ink);
 font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
-font-size:17px; line-height:1.7;
+font-size:18px; line-height:1.75;
 }
 .wrap{max-width:560px; margin:0 auto; padding:24px 16px 48px;}
 header{text-align:center; padding:16px 0 8px;}
 header.kicker{color:var(--gold); letter-spacing:.25em; font-size:13px; font-weight:700;}
 h1{
 font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
-font-size:30px; margin:6px 0 4px; font-weight:600; letter-spacing:.06em;
+font-size:32px; margin:6px 0 4px; font-weight:600; letter-spacing:.06em;
 }
-header p{color:var(--sub); font-size:15px; margin:0;}
+header p{color:var(--sub); font-size:16px; margin:0;}
 .premium{
 display:inline-block; margin-top:8px; background:var(--gold); color:#fff;
 border-radius:999px; padding:2px 14px; font-size:13px; font-weight:700; letter-spacing:.15em;
@@ -33,15 +33,19 @@ padding:20px 18px; margin-top:18px; box-shadow:0 2px 10px rgba(60,55,40,.05);
 }
 .label{
 font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
-font-size:18px; font-weight:600; margin:0 0 10px; display:flex; align-items:center; gap:8px;
+font-size:19px; font-weight:600; margin:0 0 10px; display:flex; align-items:center; gap:8px;
 }
 .label::before{content:""; width:22px; height:2px; background:var(--gold); display:inline-block;}
 .opts{display:flex; flex-wrap:wrap; gap:10px;}
 .opt{
-flex:1 1 28%; min-width:92px; padding:12px 6px; text-align:center; cursor:pointer;
+flex:1 1 28%; min-width:92px; min-height:54px; padding:13px 6px; text-align:center; cursor:pointer;
 border:1.5px solid var(--line); border-radius:12px; background:#fff;
-font-size:16px; font-weight:600; color:var(--ink); user-select:none;
+font-size:17px; font-weight:600; color:var(--ink); user-select:none;
+font-family:inherit; line-height:1.4; appearance:none; -webkit-appearance:none;
 }
+.opt:focus{outline:none;}
+.opt:focus-visible{outline:3px solid var(--gold); outline-offset:2px; box-shadow:0 0 0 4px rgba(176,141,87,.25);}
+button:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
 .opt small{display:block; font-size:12.5px; color:var(--sub); font-weight:400;}
 .opt.sel{background:var(--accent); border-color:var(--accent); color:#fff;}
 .opt.sel small{color:#cfe0d8;}
@@ -56,13 +60,21 @@ cursor:pointer; box-shadow:0 4px 14px rgba(46,94,78,.35);
 #result.show{display:block;}
 #rTitle{
 font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
-font-size:25px; font-weight:600; line-height:1.45; margin:2px 0 8px; min-height:36px;
+font-size:27px; font-weight:600; line-height:1.5; margin:2px 0 8px; min-height:36px;
 }
-#rDesc{margin:0 0 14px; font-size:16.5px;}
+#rDesc{margin:0 0 14px; font-size:17.5px;}
+#rCostNote{margin:-6px 0 14px; font-size:15.5px; color:var(--sub);}
+#rShops{margin-top:14px; border-top:1px dashed var(--line); padding-top:12px;}
+#rShops .shops-title{font-weight:700; font-size:15px; color:var(--accent); margin-bottom:8px; letter-spacing:.08em;}
+.shop-detail{padding:8px 0; border-bottom:1px solid #f0ebdd; font-size:16px;}
+.shop-detail:last-child{border-bottom:none;}
+.shop-detail .shop-kind{font-weight:700; color:var(--gold); margin-right:6px;}
+.shop-detail .shop-name{font-weight:700;}
+.shop-detail .shop-sub{display:block; color:var(--sub); font-size:14.5px; margin-top:2px;}
 .meta{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
 .meta span{
 background:var(--accent-soft); color:var(--accent); border-radius:999px;
-padding:4px 12px; font-size:14px; font-weight:600;
+padding:5px 13px; font-size:15px; font-weight:600;
 }
 .meta span.season{background:#f3e5cf; color:#8a6420;}
 .meta span.spot{background:#e8e4f2; color:#4c4370;}
@@ -86,8 +98,13 @@ footer{text-align:center; color:var(--sub); font-size:13px; margin-top:26px;}
 #rSched .sched-title{font-weight:700; font-size:15px; color:var(--accent); margin-bottom:8px; letter-spacing:.08em;}
 .sched-row{display:flex; gap:12px; padding:7px 0; border-bottom:1px solid #f0ebdd;}
 .sched-row:last-child{border-bottom:none;}
-.sched-time{flex:0 0 104px; font-weight:700; color:var(--gold); font-size:15.5px;}
-.sched-text{flex:1; font-size:16px;}
+.sched-time{flex:0 0 104px; font-weight:700; color:var(--gold); font-size:16px;}
+.sched-text{flex:1; font-size:16.5px;}
+.weekly{border-color:var(--gold); background:#fffaf0;}
+.weekly .w-theme{font-size:20px; font-weight:700; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; margin:2px 0 4px;}
+.weekly p{margin:0 0 10px; font-size:16px;}
+.weekly .w-note{color:var(--sub); font-size:14.5px;}
+#weeklyBtn{width:100%; padding:13px; border-radius:12px; font-size:16px; font-weight:700; background:#fff; border:1.5px solid var(--gold); color:#8a6420; cursor:pointer;}
 </style>
 </head>
 <body>
@@ -99,46 +116,54 @@ footer{text-align:center; color:var(--sub); font-size:13px; margin-top:26px;}
 <span class="premium">全100プラン</span>
 </header>
 
+<div class="card weekly" id="weeklyCard">
+<p class="label">今週のおすすめ</p>
+<div class="w-theme" id="weeklyTheme"></div>
+<p id="weeklyDesc"></p>
+<button type="button" id="weeklyBtn">このテーマでガチャを回す</button>
+<p class="w-note" id="weeklyNote"></p>
+</div>
+
 <div class="card">
-<p class="label">予算は？</p>
-<div class="opts" id="budgetOpts">
-<div class="opt" data-v="1">〜3,000円<small>気軽に</small></div>
-<div class="opt sel" data-v="2">〜8,000円<small>ほどよく</small></div>
-<div class="opt" data-v="3">〜15,000円<small>しっかり</small></div>
-<div class="opt" data-v="4">たまの贅沢<small>15,000円〜</small></div>
+<p class="label">予算は？（1人あたり）</p>
+<div class="opts" role="radiogroup" id="budgetOpts">
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="1">〜3,000円<small>1人あたり・気軽に</small></button>
+<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="2">〜8,000円<small>1人あたり・ほどよく</small></button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="3">〜15,000円<small>1人あたり・しっかり</small></button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="4">たまの贅沢<small>1人あたり15,000円〜</small></button>
 </div>
 </div>
 
 <div class="card">
 <p class="label">誰と行く？</p>
-<div class="opts" id="whoOpts">
-<div class="opt sel" data-v="solo">一人</div>
-<div class="opt" data-v="duo">二人</div>
-<div class="opt" data-v="family">家族</div>
+<div class="opts" role="radiogroup" id="whoOpts">
+<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="solo">一人</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="duo">二人</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="family">家族</button>
 </div>
 </div>
 
 <div class="card">
 <p class="label">今日の気分は？</p>
-<div class="opts" id="moodOpts">
-<div class="opt sel" data-v="relax">のんびり</div>
-<div class="opt" data-v="active">アクティブ</div>
-<div class="opt" data-v="gourmet">グルメ</div>
-<div class="opt" data-v="refresh">リフレッシュ</div>
-<div class="opt" data-v="culture">学び・文化</div>
+<div class="opts" role="radiogroup" id="moodOpts">
+<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="relax">のんびり</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="active">アクティブ</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="gourmet">グルメ</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="refresh">リフレッシュ</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="culture">学び・文化</button>
 </div>
 </div>
 
 <div class="card">
 <p class="label">地域は？</p>
-<div class="opts" id="regionOpts">
-<div class="opt sel" data-v="all">指定なし</div>
-<div class="opt" data-v="mie">三重</div>
-<div class="opt" data-v="nagoya">名古屋</div>
-<div class="opt" data-v="osaka">大阪</div>
-<div class="opt" data-v="kyoto">京都</div>
-<div class="opt" data-v="kobe">神戸</div>
-<div class="opt" data-v="tokyo">東京</div>
+<div class="opts" role="radiogroup" id="regionOpts">
+<button type="button" class="opt sel" role="radio" aria-checked="true" tabindex="0" data-v="all">指定なし</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="mie">三重</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="nagoya">名古屋</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="osaka">大阪</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="kyoto">京都</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="kobe">神戸</button>
+<button type="button" class="opt" role="radio" aria-checked="false" tabindex="-1" data-v="tokyo">東京</button>
 </div>
 </div>
 
@@ -154,6 +179,8 @@ footer{text-align:center; color:var(--sub); font-size:13px; margin-top:26px;}
 <span id="rSeason" class="season" style="display:none"></span>
 <span id="rSpot" class="spot" style="display:none"></span>
 </div>
+<p id="rCostNote"></p>
+<div id="rShops"></div>
 <div id="rSched"></div>
 <div class="row">
 <button class="sub-btn" id="againBtn">もう一度回す</button>
@@ -281,24 +308,55 @@ const PLANS = [
 
 const state = { budget: 2, who: "solo", mood: "relax", region: "all"};
 let lastIndex = -1;
+let recentIndices = [];
+let currentShops = [];
 let currentIdx = -1;
 let current = null;
 let currentSched = [];
 
+function selectOpt(box, el){
+box.querySelectorAll(".opt").forEach(o => { o.classList.remove("sel"); o.setAttribute("aria-checked","false"); o.tabIndex = -1; });
+el.classList.add("sel"); el.setAttribute("aria-checked","true"); el.tabIndex = 0;
+}
 function bindOpts(id, key, isNum){
 const box = document.getElementById(id);
+const opts = Array.from(box.querySelectorAll(".opt"));
+// 初期状態: 選択済みがTabで止まれる。選択済みが無いグループは先頭をTab対象にする
+let sel = box.querySelector(".opt.sel") || opts[0];
+opts.forEach(o => { o.tabIndex = (o === sel) ? 0 : -1; o.setAttribute("aria-checked", o === sel ? "true" : "false"); });
+function apply(el){ selectOpt(box, el); state[key] = isNum ? parseInt(el.dataset.v, 10) : el.dataset.v; }
 box.addEventListener("click", e => {
 const el = e.target.closest(".opt");
 if(!el) return;
-box.querySelectorAll(".opt").forEach(o => o.classList.remove("sel"));
-el.classList.add("sel");
-state[key] = isNum? parseInt(el.dataset.v, 10): el.dataset.v;
+apply(el);
+});
+box.addEventListener("keydown", e => {
+const el = e.target.closest(".opt");
+if(!el) return;
+const i = opts.indexOf(el);
+let target = null;
+if(e.key === "ArrowRight" || e.key === "ArrowDown") target = opts[(i + 1) % opts.length];
+else if(e.key === "ArrowLeft" || e.key === "ArrowUp") target = opts[(i - 1 + opts.length) % opts.length];
+else if(e.key === "Home") target = opts[0];
+else if(e.key === "End") target = opts[opts.length - 1];
+else if(e.key === " " || e.key === "Enter"){ e.preventDefault(); apply(el); return; }
+else return;
+e.preventDefault();
+apply(target);
+target.focus();
 });
 }
 bindOpts("budgetOpts", "budget", true);
 bindOpts("whoOpts", "who", false);
 bindOpts("moodOpts", "mood", false);
 bindOpts("regionOpts", "region", false);
+function setSelection(id, key, value){
+const box = document.getElementById(id);
+const el = box.querySelector('.opt[data-v="' + value + '"]');
+if(!el) return;
+selectOpt(box, el);
+state[key] = value;
+}
 
 function regionOK(p){
 return state.region === "all" || p.r === "all" || p.r === state.region;
@@ -309,12 +367,18 @@ let pool = all.filter(i => PLANS[i].b <= state.budget && PLANS[i].who.includes(s
 if(pool.length === 0) pool = all.filter(i => PLANS[i].who.includes(state.who) && PLANS[i].mood.includes(state.mood) && regionOK(PLANS[i]));
 if(pool.length === 0) pool = all.filter(i => PLANS[i].mood.includes(state.mood) && regionOK(PLANS[i]));
 if(pool.length === 0) pool = all.filter(i => PLANS[i].mood.includes(state.mood));
-if(pool.length > 1 && lastIndex >= 0){
-const without = pool.filter(i => i!== lastIndex);
-if(without.length) pool = without;
-}
-const idx = pool[Math.floor(Math.random() * pool.length)];
+// 気分の違いを出す: 選んだ気分が「主たる気分(mood[0])」のプランを優先する。
+// 例: ハイキングは主=アクティブなので、リフレッシュ選択時は温泉・スパ等の主=リフレッシュが先に出る
+const primary = pool.filter(i => PLANS[i].mood[0] === state.mood);
+if(primary.length >= 2) pool = primary;
+// 引き直し対策: 直前だけでなく直近5件を避ける（候補が足りない場合は段階的に緩める）
+let candidates = pool.filter(i => !recentIndices.includes(i));
+if(candidates.length === 0) candidates = pool.filter(i => i !== lastIndex);
+if(candidates.length === 0) candidates = pool;
+const idx = candidates[Math.floor(Math.random() * candidates.length)];
 lastIndex = idx;
+recentIndices.push(idx);
+if(recentIndices.length > 5) recentIndices.shift();
 currentIdx = idx;
 return PLANS[idx];
 }
@@ -417,6 +481,12 @@ dinner:[
 function shopLine(kind, shop){
 return kind + "：" + shop.n + "（" + shop.g + "／" + shop.a + (shop.s ? "、食べログ" + shop.s : "") + "）";
 }
+const SHOP_BUDGET_LABEL = {1:"〜3,000円区分（プラン予算の目安）",2:"〜8,000円区分（プラン予算の目安）",3:"〜15,000円区分（プラン予算の目安）",4:"15,000円〜区分（プラン予算の目安）"};
+function shopDetailHTML(kind, shop){
+let sub = "ジャンル：" + shop.g + " ／ エリア・最寄り：" + shop.a + " ／ 予算区分：" + (SHOP_BUDGET_LABEL[shop.t] || "");
+if(shop.s) sub += " ／ 食べログ評価：" + shop.s + "（2026年12月3日時点）";
+return '<div class="shop-detail"><span class="shop-kind">' + kind + '</span><span class="shop-name">' + shop.n + '</span><span class="shop-sub">' + sub + '</span></div>';
+}
 function pickShop(list, seed){
 let cands = list.filter(s => s.t <= state.budget);
 if(cands.length === 0) cands = list;
@@ -430,10 +500,13 @@ let lunch = pickFrom(LUNCH[p.mood[0]] || LUNCH.relax, idx);
 let cafe = pickFrom(CAFE, idx + 1);
 let dinner = pickFrom(DINNER, idx + 2);
 const shops = SHOPS[region];
+currentShops = [];
 if(shops){
-lunch = shopLine("昼食", pickShop(shops.lunch, idx));
-cafe = shopLine("カフェ", pickShop(shops.cafe, idx + 1));
-dinner = shopLine("夕食", pickShop(shops.dinner, idx + 2));
+const ls = pickShop(shops.lunch, idx), cs = pickShop(shops.cafe, idx + 1), ds = pickShop(shops.dinner, idx + 2);
+lunch = shopLine("昼食", ls);
+cafe = shopLine("カフェ", cs);
+dinner = shopLine("夕食", ds);
+currentShops = [["昼食", ls], ["カフェ", cs], ["夕食", ds]];
 }
 const second = pickFrom(SECOND, idx + 3);
 const mealMain = /ランチ|ディナー|コース|ビュッフェ|アフタヌーンティー|モーニング|昼飲み|食べ歩き/.test(p.t);
@@ -475,6 +548,8 @@ const rCost = document.getElementById("rCost");
 const rSeason = document.getElementById("rSeason");
 const rSpot = document.getElementById("rSpot");
 const rSched = document.getElementById("rSched");
+const rCostNote = document.getElementById("rCostNote");
+const rShops = document.getElementById("rShops");
 const copyMsg = document.getElementById("copyMsg");
 const gachaBtn = document.getElementById("gachaBtn");
 const favBtn = document.getElementById("favBtn");
@@ -490,6 +565,8 @@ rCost.textContent = "";
 rSeason.style.display = "none";
 rSpot.style.display = "none";
 rSched.innerHTML = "";
+rCostNote.textContent = "";
+rShops.innerHTML = "";
 copyMsg.textContent = "";
 updateFavBtn();
 let n = 0;
@@ -503,7 +580,8 @@ rTitle.classList.remove("rolling");
 rTitle.textContent = current.t;
 rDesc.textContent = current.d;
 rTime.textContent = "所要：" + current.time;
-rCost.textContent = "予算目安：" + current.cost;
+rCost.textContent = "予算目安（1人あたり）：" + current.cost;
+rCostNote.textContent = state.who === "duo" ? "※予算は1人あたりの目安です。二人分では人数分（おおよそ2人分）が目安になります。" : state.who === "family" ? "※予算は1人あたりの目安です。家族の場合は人数分かかります（子ども料金がある施設もあります）。合計は人数によって変わります。" : "※予算は1人あたりの目安です。";
 if(current.s && current.s === seasonNow()){
 rSeason.textContent = "今の季節におすすめ";
 rSeason.style.display = "";
@@ -513,10 +591,14 @@ rSpot.textContent = current.spot;
 rSpot.style.display = "";
 }
 const effRegion = state.region !== "all" ? state.region : current.r;
+rShops.innerHTML = "";
 currentSched = buildSchedule(current, currentIdx, effRegion);
 rSched.innerHTML = '<div class="sched-title">一日の流れ（目安）</div>' + currentSched.map(function(row){
 return '<div class="sched-row"><div class="sched-time">' + row[0] + '</div><div class="sched-text">' + row[1] + '</div></div>';
 }).join("");
+if(currentShops.length){
+rShops.innerHTML = '<div class="shops-title">立ち寄り候補の実在店（詳細）</div>' + currentShops.map(function(pair){ return shopDetailHTML(pair[0], pair[1]); }).join("");
+}
 updateFavBtn();
 gachaBtn.disabled = false;
 resultBox.scrollIntoView({behavior:"smooth", block:"nearest"});
@@ -530,7 +612,11 @@ document.getElementById("againBtn").addEventListener("click", roll);
 document.getElementById("copyBtn").addEventListener("click", async () => {
 if(!current) return;
 let text = "\n" + current.t + "\n" + current.d +
-"\n所要：" + current.time + "／予算目安：" + current.cost;
+"\n所要：" + current.time + "／予算目安（1人あたり）：" + current.cost +
+"\n※予算は1人あたりです。" + (state.who === "duo" ? "二人分では人数分が目安です。" : state.who === "family" ? "家族の場合は人数分かかります。合計は人数によって変わります。" : "");
+if(currentShops.length){
+text += "\n\n立ち寄り候補の実在店\n" + currentShops.map(function(pair){ const sh = pair[1]; return pair[0] + "：" + sh.n + "（" + sh.g + "／" + sh.a + (sh.s ? "、食べログ" + sh.s : "") + "）"; }).join("\n");
+}
 if(current.spot) text += "\nスポット：" + current.spot;
 if(currentSched.length){
 text += "\n\n一日の流れ（目安）\n" + currentSched.map(function(row){ return row[0] + " " + row[1]; }).join("\n");
@@ -548,6 +634,35 @@ document.body.removeChild(ta);
 copyMsg.textContent = "コピーしました";
 setTimeout(() => { copyMsg.textContent = "";}, 2500);
 });
+
+// 今週のおすすめ（端末の日付だけで決まる週替わりテーマ。外部通信なし）
+const WEEKLY = [
+{mood:"gourmet", label:"グルメを楽しむ週", desc:"今週は美味しいものを主役に。気分を「グルメ」にして回すと、市場の朝ごはんや名店ランチのプランが優先して出ます。"},
+{mood:"relax", label:"のんびり過ごす週", desc:"今週は予定を詰め込まない休日を。気分を「のんびり」にして回すと、温泉や喫茶店などゆったりしたプランが優先して出ます。"},
+{mood:"active", label:"体を動かす週", desc:"今週は少し体を動かして気分転換を。気分を「アクティブ」にして回すと、ハイキングやサイクリングのプランが優先して出ます。"},
+{mood:"culture", label:"学び・文化の週", desc:"今週は美術館や街歩きなど、知る楽しみを。気分を「学び・文化」にして回すと、文化系のプランが優先して出ます。"},
+{mood:"refresh", label:"リフレッシュの週", desc:"今週は疲れをリセットする休日を。気分を「リフレッシュ」にして回すと、スパやサウナなど整えるプランが優先して出ます。"}
+];
+function weeklyInfo(){
+const now = new Date();
+const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+const jan1 = new Date(monday.getFullYear(), 0, 1);
+const weekNo = Math.floor((monday - jan1) / (7 * 24 * 60 * 60 * 1000));
+const theme = WEEKLY[Math.abs(weekNo) % WEEKLY.length];
+const fmt = d => (d.getMonth() + 1) + "月" + d.getDate() + "日";
+return {theme: theme, range: fmt(monday) + "〜" + fmt(sunday)};
+}
+(function initWeekly(){
+const info = weeklyInfo();
+document.getElementById("weeklyTheme").textContent = info.theme.label;
+document.getElementById("weeklyDesc").textContent = info.theme.desc;
+document.getElementById("weeklyNote").textContent = "対象期間：" + info.range + "（月曜〜日曜）。テーマは毎週月曜に切り替わります。来週開くと別のテーマになっています。";
+document.getElementById("weeklyBtn").addEventListener("click", () => {
+setSelection("moodOpts", "mood", info.theme.mood);
+roll();
+});
+})();
 
 // お気に入り（この端末の中だけに保存）
 const FAV_KEY = "otona_gacha_favs_v1";
