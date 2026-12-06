@@ -430,7 +430,7 @@ document.querySelectorAll("[data-delplan]").forEach(b=>b.addEventListener("click
 const plans=loadPlans(); plans.splice(+b.dataset.delplan,1); localStorage.setItem(LS_KEY,JSON.stringify(plans)); loadSavedList();
 }));
 }
-init().catch(e=>{ document.querySelector("main").insertAdjacentHTML("afterbegin",`<div class="warn"><strong>読み込みエラー</strong> データファイルを読めませんでした。ローカルで開く場合は簡易サーバー経由で開いてください（確認方法は報告を参照）。</div>`);});
+
 
 // ===== NAV-003 当日モード =====
 // === NAV003 PURE ===
@@ -772,6 +772,8 @@ $("#dayAddBtn").addEventListener("click",()=>{
 setInterval(()=>{ if(dayState&&!$("#nowOverride").value) renderDay(); },60000);
 try{ const savedDay=localStorage.getItem(DAY_LS); if(savedDay){ dayState=JSON.parse(savedDay); } }catch(e){}
 document.querySelectorAll("[data-startplan]"); // 保存プランからの開始は loadSavedList 側で配線
+
+init().catch(e=>{ console.error("Navi initialization failed",e); document.querySelector("main").insertAdjacentHTML("afterbegin",`<div class="warn"><strong>読み込みエラー</strong> アプリの初期化に失敗しました。ページを再読み込みしてください。</div>`);});
 
 </script>
 </body>
