@@ -183,6 +183,14 @@ window.__NAVI_DATA__={"facilities": {"dataStatus": "dev", "note": "NAV-003-R1で
 // 施設データ(data/facilities.json)と移動時間データ(data/travel-times.json)は画面処理から分離。
 // 移動時間が未確認の区間は確定値として表示しない。未確認料金は0円として計算しない。
 const $ = s => document.querySelector(s);
+function renderNoticeSummary(warnings, incomplete=false){
+  const info=warnings.filter(w=>/^(料金未確認|移動時間未確認|営業時間未確認|施設データ未確認|移動時間に推定区間|移動時間に未確認区間|未確認区間があるため)/.test(w));
+  const urgent=warnings.filter(w=>!info.includes(w));
+  const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return urgent.map(w=>`<div class="warn"><strong>要調整</strong> ${esc(w)}</div>`).join("")
+    + (info.length||incomplete?`<details style="margin:10px 0;padding:10px;border:1px solid #b0bec5;border-radius:8px;background:#f5f7f8"><summary style="cursor:pointer">確認が必要な情報${info.length?`（${info.length}件）`:""}</summary><p>未確認の料金・移動時間は確定値に含めていません。${incomplete?" この予定は確定プランではありません。":""}</p><ul>${info.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></details>`:"");
+}
+
 let FACILITIES = [], LEGS = [], NODES = [];
 let selected = []; // {id, stayMin} 訪問順
 let currentCat = "すべて";
@@ -331,7 +339,7 @@ function renderPlan(){
 const box=$("#timeline"), warn=$("#warnings"), sum=$("#planSummary");
 if(!selected.length){ box.innerHTML="<p>訪問先が選択されていません。「2 訪問先」で施設を選んでください。</p>"; warn.innerHTML=""; sum.innerHTML=""; $("#planText").value=""; return;}
 const r=calcPlan();
-warn.innerHTML=r.warnings.map(w=>`<div class="warn"><strong>警告</strong> ${w}</div>`).join("");
+warn.innerHTML=renderNoticeSummary(r.warnings);
 let html=`<div class="move">出発：${nodeName(r.startPoint)} ${$("#startTime").value}</div>`;
 r.items.forEach((it,i)=>{
 html+=`<div class="move ${it.moveFromPrev===null?"unknown":""}">↓ 移動 ${it.moveFromPrev===null?"未確認（調査済みデータなし）":it.moveFromPrev+"分"+(it.estimated?"（推定）":"")}</div>`;
@@ -695,8 +703,7 @@ function renderDay(){
   $("#dayNext").innerHTML= nextSched?
     `<p>次の訪問先：<strong>${nodeName(nextSched.id)}</strong><br>移動時間：${nextSched.moveFromPrev===null?"未確認":nextSched.moveFromPrev+"分"+(nextSched.estimated?"（推定）":"")}／到着予定 ${nextSched.arrive===null?"未確認":toTime(nextSched.arrive)}</p>`:
     (current?`<p>次の訪問先はありません。帰着のみです。</p>`:`<p>残りの訪問予定はありません。</p>`);
-  $("#dayWarnings").innerHTML=r.warnings.map(w=>`<div class="warn"><strong>警告</strong> ${w}</div>`).join("")
-    +(!r.feasible&&r.sched.length?`<div class="warn"><strong>注意</strong> 未確認区間または固定予定の制約があるため、この予定は確定プランではありません。</div>`:"");
+  $("#dayWarnings").innerHTML=renderNoticeSummary(r.warnings,!r.feasible&&r.sched.length>0);
   const schedById={}; r.sched.forEach(s=>schedById[s.id]=s);
   $("#dayTimeline").innerHTML=dayState.items.map((it,idx)=>{
     const f=fac(it.id); const s=schedById[it.id];
