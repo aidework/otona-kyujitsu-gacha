@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大人の休日ナビ（初期試作・開発版）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:17px;line-height:1.6;color:#263238;background:#f7f4ee}
+header{background:#37474f;color:#fff;padding:20px 16px 14px}
+header h1{margin:0;font-size:26px}
+.sub{margin:4px 0 8px;color:#cfd8dc}
+.dev-note{font-size:13px;background:#455a64;border-radius:8px;padding:8px 10px;margin:0}
+.tabs{display:flex;gap:4px;padding:10px 8px 0;flex-wrap:wrap}
+.tabs button{flex:1;min-width:70px;padding:12px 4px;font-size:16px;border:1px solid #90a4ae;border-radius:10px 10px 0 0;background:#eceff1;cursor:pointer}
+.tabs button.active{background:#fff;font-weight:700;border-bottom-color:#fff}
+main{max-width:760px;margin:0 auto;padding:0 10px 30px}
+.panel{display:none;background:#fff;border:1px solid #90a4ae;border-radius:0 0 12px 12px;padding:16px}
+.panel.active{display:block}
+label{display:block;margin:12px 0;font-weight:600}
+input,select,textarea{width:100%;padding:12px;font-size:17px;border:1px solid #90a4ae;border-radius:8px;margin-top:4px;background:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button.primary{width:100%;padding:15px;font-size:18px;font-weight:700;background:#00695c;color:#fff;border:none;border-radius:10px;cursor:pointer;margin-top:14px}
+button{padding:10px 14px;font-size:16px;border:1px solid #78909c;border-radius:8px;background:#eceff1;cursor:pointer}
+.hint{font-size:14px;color:#546e7a}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button.active{background:#00695c;color:#fff}
+.sel-summary{font-weight:700}
+.spot{border:1px solid #b0bec5;border-radius:10px;padding:12px;margin:10px 0}
+.spot h3{margin:0 0 4px;font-size:19px}
+.spot .meta{font-size:14px;color:#455a64}
+.spot label.pick{display:flex;align-items:center;gap:10px;font-size:17px;background:#e0f2f1;padding:10px;border-radius:8px}
+.spot input[type=checkbox]{width:24px;height:24px}
+.badge{display:inline-block;font-size:13px;padding:1px 8px;border-radius:20px;background:#ffe082;color:#4e342e;margin-left:6px}
+.badge.ok{background:#c8e6c9;color:#1b5e20}
+.links a{margin-right:12px}
+.warn{background:#fff3e0;border:1px solid #ffb74d;border-radius:8px;padding:10px;margin:8px 0}
+.warn strong{color:#bf360c}
+.tl-item{border-left:4px solid #00695c;padding:6px 0 6px 12px;margin:10px 0}
+.tl-item .time{font-weight:700;font-size:18px}
+.move{color:#546e7a;font-size:15px;padding-left:12px}
+.move.unknown{color:#bf360c;font-weight:600}
+.summary{background:#eceff1;border-radius:10px;padding:12px;margin-top:12px}
+.summary p{margin:4px 0}
+.stay-input{width:90px;display:inline-block}
+.saved-item{border:1px solid #b0bec5;border-radius:8px;padding:10px;margin:8px 0;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+footer{text-align:center;color:#78909c;font-size:13px;padding:10px}
+textarea{font-size:15px}
+.day-item.done{border-left-color:#9e9e9e;background:#f5f5f5;color:#616161}
+.day-item.skipped{border-left-color:#bdbdbd;background:#fafafa;color:#9e9e9e;text-decoration:line-through}
+.day-item.arrived{border-left-color:#f9a825;background:#fffde7}
+.day-btns button{padding:14px 16px;font-size:17px;margin:4px 4px 4px 0}
+.day-start{background:#f9a825;color:#263238}
+.day-now{font-size:18px}
+label.inline{display:inline-block;margin-left:10px}
+label.inline input{width:auto}
+#dayStatus strong{font-size:19px}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>大人の休日ナビ</h1>
+  <p class="sub">行きたい場所を選んで、日帰りプランを作る</p>
+  <p class="dev-note">初期試作（開発版・非公開）／案件 NAV-002<br>施設データは調査済み開発データのみ。料金・移動時間が未確認の項目は、その旨を表示します。</p>
+</header>
+
+<nav class="tabs" aria-label="画面切替">
+  <button data-tab="cond" class="active">1 条件</button>
+  <button data-tab="spots">2 訪問先 <span id="selCountBadge"></span></button>
+  <button data-tab="plan">3 プラン</button>
+  <button data-tab="save">4 保存・共有</button>
+  <button data-tab="day">5 当日</button>
+</nav>
+
+<main>
+<!-- 画面1 条件 -->
+<section id="tab-cond" class="panel active">
+  <h2>旅行の条件</h2>
+  <label>目的地（地域）
+    <select id="region">
+      <option value="ise-shima">伊勢志摩</option>
+      <option value="osaka">大阪</option>
+      <option value="kyoto">京都</option>
+    </select>
+  </label>
+  <label>旅行日 <input type="date" id="tripDate"></label>
+  <label>出発地点
+    <select id="startPoint"></select>
+  </label>
+  <label>帰着地点
+    <select id="returnPoint"></select>
+  </label>
+  <div class="row">
+    <label>現地到着（開始）時間 <input type="time" id="startTime" value="11:00"></label>
+    <label>帰着希望時間 <input type="time" id="returnTime" value="17:00"></label>
+  </div>
+  <div class="row">
+    <label>人数 <input type="number" id="people" min="1" max="20" value="2"></label>
+    <label>予算（1人あたり・円） <input type="number" id="budget" min="0" step="500" value="10000"></label>
+  </div>
+  <label>移動手段
+    <select id="transport">
+      <option value="train">電車・徒歩</option>
+      <option value="car">車</option>
+    </select>
+  </label>
+  <button id="toSpots" class="primary">おすすめ訪問先を検索する</button>
+  <p class="hint">地域を変えると、選択済みの訪問先はリセットされます。</p>
+</section>
+
+<!-- 画面2 訪問先一覧 -->
+<section id="tab-spots" class="panel">
+  <h2>おすすめ訪問先</h2>
+  <div id="catFilter" class="chips" aria-label="カテゴリー絞り込み"></div>
+  <p id="selSummary" class="sel-summary">選択済み：0件</p>
+  <div id="spotList"></div>
+  <button id="toPlan" class="primary">選択した施設でプランを作る</button>
+</section>
+
+<!-- 画面3 プラン作成 -->
+<section id="tab-plan" class="panel">
+  <h2>旅行プラン</h2>
+  <div id="warnings"></div>
+  <div id="timeline"></div>
+  <div id="planSummary" class="summary"></div>
+  <button id="recalc" class="primary">再計算する</button>
+  <button id="startDay" class="primary day-start">このプランで旅行を開始する</button>
+  <p class="hint">訪問順は ↑↓、滞在時間は各施設の欄で変更できます。施設の追加・削除は「2 訪問先」画面に戻って行います。</p>
+</section>
+
+<!-- 画面4 保存・共有 -->
+<section id="tab-save" class="panel">
+  <h2>プランの保存・共有</h2>
+  <label>プラン名 <input type="text" id="planName" placeholder="例：鳥羽で海鮮の日帰り"></label>
+  <button id="savePlan" class="primary">この端末に保存する</button>
+  <div id="savedList"></div>
+  <h3>テキストで共有</h3>
+  <textarea id="planText" rows="10" readonly></textarea>
+  <div class="row">
+    <button id="copyText">テキストをコピー</button>
+    <button id="shareBtn">共有する</button>
+  </div>
+  <p class="hint">保存はこの端末のブラウザ内だけです。サーバーには送信されません。</p>
+</section>
+
+<!-- 画面5 当日モード (NAV-003) -->
+<section id="tab-day" class="panel">
+  <h2>旅行当日モード</h2>
+  <div id="dayEmpty"><p>開始中の旅行はありません。「3 プラン」でプランを作り、「旅行を開始する」を押してください。保存済みプランからも開始できます。</p></div>
+  <div id="dayMain" style="display:none">
+    <div class="day-now">
+      <p>現在時刻：<strong id="nowTime">--:--</strong>
+      <label class="inline">手動変更 <input type="time" id="nowOverride"></label>
+      <button id="nowAuto">端末の時刻に戻す</button></p>
+      <p id="dayStatus"></p>
+    </div>
+    <div id="dayWarnings"></div>
+    <div id="dayNext" class="summary"></div>
+    <h3>行程</h3>
+    <div id="dayTimeline"></div>
+    <h3>訪問先を追加</h3>
+    <div class="row">
+      <label>施設 <select id="dayAddSelect"></select></label>
+    </div>
+    <button id="dayAddBtn">この施設を追加する</button>
+    <div id="dayProposals"></div>
+    <div class="row">
+      <button id="dayRecalc">現在時刻で再計算</button>
+      <button id="dayEnd">旅行を終了する</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><p>大人の休日ナビ 初期試作 v0.1（NAV-002）／データ確認日 2026-12-04</p></footer>
+<script>
+window.__NAVI_DATA__={"facilities": {"dataStatus": "dev", "note": "NAV-003-R1で統一。調査済み21件＋未確認36件＋京都2件（CASE-0002-D2調査済み、2026-12-06登録。未確認の移動時間は確定レッグに入れない）。プレビュー追加分はドッピー裏取り完了まで未確認データとして管理し、料金は予算計算に含めない。", "lastChecked": "2026-12-06", "facilities": [{"id": "sazanami-toba", "region": "ise-shima", "name": "漣 鳥羽店", "category": "グルメ", "feature": "鳥羽の海老フライ定食が名物。1人予算の内訳は海老フライ定食3,410円（確認済み）", "pricePerPerson": 3410, "priceConfirmed": true, "hoursText": "平日11:00–15:00／16:30–19:30、土日10:30–15:00／16:30–19:30（LOは昼14:30）。火曜休（祝日は振替）、臨休・売り切れ早仕舞いあり", "openTime": "11:00", "closeTime": "15:00", "standardStayMin": 75, "address": "三重県鳥羽市鳥羽3-5-28", "officialUrl": "https://sazanami.co.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%BC%A3+%E9%B3%A5%E7%BE%BD%E5%BA%97", "sourcePlan": "ise-seafood-02", "dataConfirmed": true}, {"id": "toba-marche", "region": "ise-shima", "name": "鳥羽マルシェ 直売所", "category": "買い物", "feature": "港の直売所。買い物は任意で、買わなくても行程は成立する", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "買い物代は未確認のため予算計算に含めない", "hoursText": "10:00開店、閉店17:00／18:00（公式表記に差あり）。水曜・年末年始休", "openTime": "10:00", "closeTime": "17:00", "standardStayMin": 50, "address": "三重県鳥羽市鳥羽1-2383-42", "officialUrl": "https://tobamarche.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%B3%A5%E7%BE%BD%E3%83%9E%E3%83%AB%E3%82%B7%E3%82%A7", "sourcePlan": "ise-seafood-02", "dataConfirmed": true}, {"id": "isejingu-naiku", "region": "ise-shima", "name": "伊勢神宮 内宮（宇治橋口）", "category": "観光・散策", "feature": "参拝は無料。朝の参道歩きが中心", "pricePerPerson": 0, "priceConfirmed": true, "priceNote": "参拝無料（確認済み）", "hoursText": "10–12月05:00–17:00、1–4月・9月05:00–18:00、5–8月05:00–19:00。通常固定休なし", "openTime": "05:00", "closeTime": "17:00", "standardStayMin": 80, "address": "三重県伊勢市宇治館町1", "officialUrl": "https://www.isejingu.or.jp/visit/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8B%A2%E7%A5%9E%E5%AE%AE+%E5%86%85%E5%AE%AE", "sourcePlan": "ise-stroll-04", "dataConfirmed": true}, {"id": "okage-yokocho", "region": "ise-shima", "name": "おかげ横丁", "category": "観光・散策", "feature": "内宮門前の散策エリア。散策自体は無料", "pricePerPerson": 0, "priceConfirmed": true, "priceNote": "散策無料。店舗での買い物・飲食は別", "hoursText": "12月09:30–17:00（店舗・季節で変動）。原則無休", "openTime": "09:30", "closeTime": "17:00", "standardStayMin": 25, "address": "三重県伊勢市宇治中之切町52", "officialUrl": "https://okageyokocho.com/about/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%8A%E3%81%8B%E3%81%92%E6%A8%AA%E4%B8%81", "sourcePlan": "ise-stroll-04", "dataConfirmed": true}, {"id": "fukusuke", "region": "ise-shima", "name": "ふくすけ", "category": "グルメ", "feature": "おかげ横丁の伊勢うどん店。1人650円（確認済み）", "pricePerPerson": 650, "priceConfirmed": true, "hoursText": "10:00–17:00（LO16:30）、季節変動あり。個店の休みは未確認", "openTime": "10:00", "closeTime": "17:00", "standardStayMin": 40, "address": "三重県伊勢市宇治中之切町52", "officialUrl": "https://okageyokocho.com/tenpo/fukusuke/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%B5%E3%81%8F%E3%81%99%E3%81%91+%E3%81%8A%E3%81%8B%E3%81%92%E6%A8%AA%E4%B8%81", "sourcePlan": "ise-stroll-04", "dataConfirmed": true}, {"id": "weishin-namba", "region": "osaka", "name": "維新號 點心茶室 なんば店", "category": "グルメ", "feature": "高島屋大阪店9Fの点心ランチ。ランチコース1人4,400円（確認済み）", "pricePerPerson": 4400, "priceConfirmed": true, "hoursText": "平日11:00–15:00／17:00–22:00、土日祝11:00–22:00。高島屋に準ずる休み", "openTime": "11:00", "closeTime": "15:00", "standardStayMin": 90, "address": "大阪府大阪市中央区難波5-1-18 高島屋大阪店9F", "officialUrl": "https://www.weishin.co.jp/shop/index/14", "reservationUrl": "https://www.weishin.co.jp/reserve.html?id=14", "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%B6%AD%E6%96%B0%E8%99%9F+%E9%BB%9E%E5%BF%83%E8%8C%B6%E5%AE%A4+%E3%81%AA%E3%82%93%E3%81%B0", "sourcePlan": "osaka-lunch-02", "dataConfirmed": true}, {"id": "namba-parks", "region": "osaka", "name": "なんばパークス", "category": "観光・散策", "feature": "館内散策は無料。ショップ11:00–21:00", "pricePerPerson": 0, "priceConfirmed": true, "priceNote": "散策無料。買い物は別", "hoursText": "ショップ11:00–21:00（店舗別）。元日休館・臨休あり", "openTime": "11:00", "closeTime": "21:00", "standardStayMin": 57, "address": "大阪府大阪市浪速区難波中2-10-70", "officialUrl": "https://nambaparks.com/facilities", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%AA%E3%82%93%E3%81%B0%E3%83%91%E3%83%BC%E3%82%AF%E3%82%B9", "sourcePlan": "osaka-lunch-02", "dataConfirmed": true}, {"id": "osaka-chuokokaido", "region": "osaka", "name": "大阪市中央公会堂（展示室・自由見学部分）", "category": "観光・散策", "feature": "中之島の赤れんが建築。自由見学は無料（確認済み）", "pricePerPerson": 0, "priceConfirmed": true, "hoursText": "09:30–21:30。第4火曜（祝日なら直後の平日）と12/27–1/4休", "openTime": "09:30", "closeTime": "21:30", "standardStayMin": 40, "address": "大阪府大阪市北区中之島1-1-27", "officialUrl": "https://osaka-chuokokaido.com/ja/about", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E9%98%AA%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%85%AC%E4%BC%9A%E5%A0%82", "sourcePlan": "osaka-walk-04", "dataConfirmed": true}, {"id": "nakanoshima-park", "region": "osaka", "name": "中之島公園", "category": "自然・散策", "feature": "川辺の公園散策。無料", "pricePerPerson": 0, "priceConfirmed": true, "hoursText": "常時開園（園内施設は別）", "openTime": "00:00", "closeTime": "23:59", "standardStayMin": 70, "address": "大阪府大阪市北区中之島1丁目1", "officialUrl": "https://parksgreenery.city.osaka.lg.jp/article/parks-nakanoshima/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%B8%AD%E4%B9%8B%E5%B3%B6%E5%85%AC%E5%9C%92", "sourcePlan": "osaka-walk-04", "dataConfirmed": true}, {"id": "noka-osaka", "region": "osaka", "name": "NOKA Roast & Grill", "category": "ちょっと贅沢", "feature": "インターコンチネンタルホテル大阪20階のランチ。通常ランチ7,705円は出典プランで料金未確認扱いのため、予算計算に含めない", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考:通常ランチ7,705円（15%サービス料込）だが未確認のため計算対象外", "hoursText": "ランチ11:30–14:30（LO14:00）。固定休未確認", "openTime": "11:30", "closeTime": "14:30", "standardStayMin": 105, "address": "大阪府大阪市北区大深町3-60 インターコンチネンタルホテル大阪20階", "officialUrl": "https://icosaka.com/restaurant/noka-roast-grill/", "reservationUrl": "https://www.tablecheck.com/ja/shops/intercontinental-osaka-noka/reserve", "mapUrl": "https://www.google.com/maps/search/?api=1&query=NOKA+Roast+%26+Grill", "sourcePlan": "osaka-reward-05", "dataConfirmed": true}, {"id": "grandfront-osaka", "region": "osaka", "name": "グランフロント大阪 ショップ＆レストラン", "category": "観光・散策", "feature": "梅田の大型商業施設。散策は無料", "pricePerPerson": 0, "priceConfirmed": true, "priceNote": "散策無料。買い物・飲食は別", "hoursText": "ショップ11:00–21:00、飲食11:00–23:00（店舗別）", "openTime": "11:00", "closeTime": "21:00", "standardStayMin": 50, "address": "大阪府大阪市北区大深町4-20（南館）／3-1（北館）", "officialUrl": "https://www.gfo-sc.jp/information/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%82%B0%E3%83%A9%E3%83%B3%E3%83%95%E3%83%AD%E3%83%B3%E3%83%88%E5%A4%A7%E9%98%AA", "sourcePlan": "osaka-reward-05", "dataConfirmed": true}, {"id": "parks-cinema", "region": "osaka", "name": "なんばパークスシネマ", "category": "映画", "feature": "映画一般2D 1人2,100円（確認済み）。上映時間は日別スケジュールで要確認", "pricePerPerson": 2100, "priceConfirmed": true, "hoursText": "上映・開館は日別スケジュール（プラン作成時は公式で上映時刻を確認すること）", "openTime": "09:00", "closeTime": "23:59", "standardStayMin": 120, "address": "大阪府大阪市浪速区難波中2-10-70 なんばパークス8F", "officialUrl": "https://www.parkscinema.com/site/namba/access.html", "reservationUrl": "https://www.parkscinema.com/sp/site/namba/day.html", "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%AA%E3%82%93%E3%81%B0%E3%83%91%E3%83%BC%E3%82%AF%E3%82%B9%E3%82%B7%E3%83%8D%E3%83%9E", "sourcePlan": "osaka-rain-06", "dataConfirmed": true}, {"id": "michinoeki-iseshima", "region": "ise-shima", "name": "道の駅 伊勢志摩", "category": "買い物", "feature": "志摩の物産館。買い物は任意。保留行程から追加した施設で、料金は未確認扱い", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "買い物代は未確認のため予算計算に含めない", "hoursText": "09:00–18:00（季節変更あり）。物産館の臨時休は要確認。駐車場・トイレは24時間", "openTime": "09:00", "closeTime": "18:00", "standardStayMin": 40, "address": "三重県志摩市磯部町穴川511-5", "officialUrl": "https://www.michi-no-eki.jp/stations/views/19388", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%81%93%E3%81%AE%E9%A7%85+%E4%BC%8A%E5%8B%A2%E5%BF%97%E6%91%A9", "sourcePlan": "ise-onsen-01", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "himawari-no-yu", "region": "ise-shima", "name": "志摩スペイン村 ひまわりの湯", "category": "温泉", "feature": "日帰り温泉。保留行程から追加。入浴料1,400円は行程全体の費用が未確定のため未確認扱いとし、予算計算に含めない", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考：入浴料1,400円（未確認扱い）", "hoursText": "09:00–23:00（最終受付22:00）。施設カレンダー・休館日を要確認", "openTime": "09:00", "closeTime": "23:00", "standardStayMin": 90, "address": "三重県志摩市磯部町坂崎", "officialUrl": "https://www.parque-net.com/himawari/index.html", "reservationUrl": "https://www.asoview.com/channel/ticket/syowiCJBSS/ticket0000021485/", "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%B2%E3%81%BE%E3%82%8F%E3%82%8A%E3%81%AE%E6%B9%AF+%E5%BF%97%E6%91%A9%E3%82%B9%E3%83%9A%E3%82%A4%E3%83%B3%E6%9D%91", "sourcePlan": "ise-onsen-01", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "asakuma-summit", "region": "ise-shima", "name": "朝熊山頂展望台（伊勢志摩スカイライン）", "category": "自然・散策", "feature": "山頂の展望台。保留行程から追加。スカイライン通行料は車1台分のため施設料金としては扱わない", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "展望台の料金は未確認（通行料・駐車料は別）", "hoursText": "1–7月・9–12月07:00–19:00、8月07:00–20:00（最終入場45分前）。天候・工事で規制あり", "openTime": "07:00", "closeTime": "19:00", "standardStayMin": 55, "address": "三重県伊勢市宇治館町岩井田山677-1", "officialUrl": "https://www.iseshimaskyline.com/spot-summit.html", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%9C%9D%E7%86%8A%E5%B1%B1%E9%A0%82%E5%B1%95%E6%9C%9B%E5%8F%B0", "sourcePlan": "ise-drive-03", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "lamere-shima", "region": "ise-shima", "name": "ラ・メール ザ クラシック（志摩観光ホテル）", "category": "ちょっと贅沢", "feature": "ホテルランチ。保留行程から追加。料金は最低価格の下限のみ確認のため未確認扱い", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考：ホテルランチ10,300円〜（下限のみ・未確認扱い）", "hoursText": "ランチ11:30–14:30（LO13:30）。固定休未確認、改装期間は別会場案内あり", "openTime": "11:30", "closeTime": "14:30", "standardStayMin": 90, "address": "三重県志摩市阿児町神明731 志摩観光ホテル ザ クラシック1F", "officialUrl": "https://www.miyakohotels.ne.jp/shima/restaurant/lamertheclassic/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%83%A9%E3%83%BB%E3%83%A1%E3%83%BC%E3%83%AB+%E5%BF%97%E6%91%A9%E8%A6%B3%E5%85%89%E3%83%9B%E3%83%86%E3%83%AB", "sourcePlan": "ise-reward-05", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "espana-cruise", "region": "ise-shima", "name": "賢島エスパーニャクルーズ（賢島港のりば）", "category": "観光・散策", "feature": "英虞湾クルーズ約50分。保留行程から追加。運賃は改定注意のため未確認扱い", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考：運賃1,900円（改定注意・未確認扱い）", "hoursText": "標準便09:30／10:30／11:30／13:30／14:30／15:30（15分前受付）。荒天欠航あり", "openTime": "09:30", "closeTime": "16:30", "standardStayMin": 65, "address": "三重県志摩市阿児町神明752-11", "officialUrl": "https://shima-marineleisure.com/espana", "reservationUrl": "https://www.asoview.com/item/ticket/ticket0000038072/", "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B3%A2%E5%B3%B6%E3%82%A8%E3%82%B9%E3%83%91%E3%83%BC%E3%83%8B%E3%83%A3%E3%82%AF%E3%83%AB%E3%83%BC%E3%82%BA", "sourcePlan": "ise-reward-05", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "toba-aquarium", "region": "ise-shima", "name": "鳥羽水族館", "category": "観光・散策", "feature": "雨の日でも楽しめる水族館。保留行程から追加。入館料は未確認扱い", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考：入館料2,800円（未確認扱い）", "hoursText": "通常09:30–17:00（最終入館16:00）、季節延長あり。年中無休", "openTime": "09:30", "closeTime": "17:00", "standardStayMin": 180, "address": "三重県鳥羽市鳥羽3-3-6", "officialUrl": "https://aquarium.co.jp/eigyo/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%B3%A5%E7%BE%BD%E6%B0%B4%E6%97%8F%E9%A4%A8", "sourcePlan": "ise-rain-06", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "newmunchen-umeda", "region": "osaka", "name": "キュッヒェ ニューミュンヘン", "category": "昼飲み", "feature": "ルクアB1のビアホール。保留行程から追加。注文セット2,560円は未確認扱い", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考：唐揚げ・フランク・ビールのセット2,560円（未確認扱い）", "hoursText": "金土11:00–23:00、日〜木11:00–22:00。固定休未確認", "openTime": "11:00", "closeTime": "22:00", "standardStayMin": 90, "address": "大阪府大阪市北区梅田3-1-3 ルクアB1", "officialUrl": "https://www.lucua.jp/shopguide/id785.html", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%9F%E3%83%A5%E3%83%B3%E3%83%98%E3%83%B3+%E3%83%AB%E3%82%AF%E3%82%A2", "sourcePlan": "osaka-drink-01", "sourceStatus": "hold-plan", "alcohol": true, "dataConfirmed": true}, {"id": "gokan-kitahama", "region": "osaka", "name": "五感 北浜本館 2階サロン", "category": "カフェ", "feature": "レトロビルのサロンでキッシュセット。保留行程から追加。料金は未確認扱い", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "参考：キッシュセット1,705円（未確認扱い）", "hoursText": "10:00–19:00（LO18:00）。キッシュは10:00–14:00・数量限定。1/1–3休", "openTime": "10:00", "closeTime": "19:00", "standardStayMin": 60, "address": "大阪府大阪市中央区今橋2-1-1 新井ビル", "officialUrl": "https://patisserie-gokan.co.jp/shop/kitahama/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BA%94%E6%84%9F+%E5%8C%97%E6%B5%9C%E6%9C%AC%E9%A4%A8", "sourcePlan": "osaka-cafe-03", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "kitahama-retro", "region": "osaka", "name": "北浜レトロ", "category": "カフェ", "feature": "北浜のレトロ喫茶。保留行程から追加。料金は未確認", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "料金未確認のため予算計算に含めない", "hoursText": "平日11:00–19:00、土日祝10:30–19:00。お盆・年末年始休", "openTime": "11:00", "closeTime": "19:00", "standardStayMin": 70, "address": "大阪府大阪市中央区北浜1-1-26", "officialUrl": "https://www.kitahama-retro.com/pages/contact", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%8C%97%E6%B5%9C%E3%83%AC%E3%83%88%E3%83%AD", "sourcePlan": "osaka-cafe-03", "sourceStatus": "hold-plan", "dataConfirmed": true}, {"id": "isejingu-geku", "region": "ise-shima", "name": "伊勢神宮 外宮（豊受大神宮）", "category": "文化・歴史", "feature": "内宮とあわせて参拝したい外宮。表参道の散策とセットで楽しめる、伊勢参りの起点", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10–12月05:00–17:00、1–4月・9月05:00–18:00、5–8月05:00–19:00。無休", "openTime": "05:00", "closeTime": "17:00", "standardStayMin": 60, "address": "三重県伊勢市豊川町279", "officialUrl": "https://www.isejingu.or.jp/visit/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8B%A2%E7%A5%9E%E5%AE%AE%20%E5%A4%96%E5%AE%AE", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "sarutahiko-jinja", "region": "ise-shima", "name": "猿田彦神社", "category": "文化・歴史", "feature": "みちひらきの神様として知られる神社。内宮から近く、参拝の合間に立ち寄りやすい", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）授与所 08:30–17:00頃。参拝は終日可", "openTime": "08:30", "closeTime": "17:00", "standardStayMin": 30, "address": "三重県伊勢市宇治浦田2-1-10", "officialUrl": "https://www.sarutahikojinja.or.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E7%8C%BF%E7%94%B0%E5%BD%A6%E7%A5%9E%E7%A4%BE%20%E4%BC%8A%E5%8B%A2", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "futami-okitama", "region": "ise-shima", "name": "二見興玉神社・夫婦岩", "category": "文化・歴史", "feature": "夫婦岩で知られる海辺の神社。日の出の名所で、二見浦の散策とあわせて楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）参拝自由。授与所 07:00–16:30頃", "openTime": "07:00", "closeTime": "16:30", "standardStayMin": 45, "address": "三重県伊勢市二見町江575", "officialUrl": "https://futamiokitamajinja.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BA%8C%E8%A6%8B%E8%88%88%E7%8E%89%E7%A5%9E%E7%A4%BE%20%E5%A4%AB%E5%A9%A6%E5%B2%A9", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "akafuku-honten", "region": "ise-shima", "name": "赤福 本店", "category": "グルメ", "feature": "おかげ横丁の顔。赤福餅とお茶のセットを本店の縁側で味わえる伊勢の定番", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）05:00–17:00（季節変動あり）。無休", "openTime": "05:00", "closeTime": "17:00", "standardStayMin": 30, "address": "三重県伊勢市宇治中之切町26", "officialUrl": "https://www.akafuku.co.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B5%A4%E7%A6%8F%20%E6%9C%AC%E5%BA%97", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "mikimoto-pearl-island", "region": "ise-shima", "name": "ミキモト真珠島", "category": "観光・散策", "feature": "真珠養殖発祥の島。海女の実演と真珠博物館、鳥羽湾の景色が楽しめる。入館料は大人1,650円・小・中学生820円（税込、確認済み）", "pricePerPerson": 1650, "priceConfirmed": true, "priceNote": "大人1,650円・小・中学生820円（税込）。出典：ミキモト真珠島 公式営業案内・休島告知（ドッピー確認 2026-12-05）。予算計算は大人料金1,650円で計算。幼児・団体料金など報告書に記載のない条件は未確認のため確定しない", "hoursText": "【日程別・調査済み】2026-12-05〜07・12-11〜22は09:00–16:30（券売終了15:30）、12-08〜10は休島、12-23〜31は09:00–17:00（券売終了16:00）、2027-01-01〜05は09:00–17:30（券売終了16:30）、2027-01-06〜03-18は09:00–17:00（券売終了16:00）。日程外は未確認", "openTime": "09:00", "closeTime": "17:00", "hoursSchedule": [{"from": "2026-12-05", "to": "2026-12-07", "open": "09:00", "close": "16:30", "ticketDeadline": "15:30"}, {"from": "2026-12-08", "to": "2026-12-10", "closed": true}, {"from": "2026-12-11", "to": "2026-12-22", "open": "09:00", "close": "16:30", "ticketDeadline": "15:30"}, {"from": "2026-12-23", "to": "2026-12-31", "open": "09:00", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2027-01-01", "to": "2027-01-05", "open": "09:00", "close": "17:30", "ticketDeadline": "16:30"}, {"from": "2027-01-06", "to": "2027-03-18", "open": "09:00", "close": "17:00", "ticketDeadline": "16:00"}], "scheduleSource": "ミキモト真珠島 公式営業案内・休島告知をドッピーが2026-12-05に確認。券売終了は閉場の約1時間前。日程外は公式の新しい営業日程を再確認すること。料金は報告書第3節で大人1,650円・小・中学生820円（税込）を確認済み。", "standardStayMin": 80, "address": "三重県鳥羽市鳥羽1-7-1", "officialUrl": "https://www.mikimoto-pearl-island.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%83%9F%E3%82%AD%E3%83%A2%E3%83%88%E7%9C%9F%E7%8F%A0%E5%B3%B6", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "ise-seaparadise", "region": "ise-shima", "name": "伊勢シーパラダイス", "category": "観光・散策", "feature": "セイウチやアザラシと距離が近いふれあい型水族館。二見エリア観光と組み合わせやすい", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:30–17:00頃（季節変動あり）", "openTime": "09:30", "closeTime": "17:00", "standardStayMin": 90, "address": "三重県伊勢市二見町江580", "officialUrl": "https://ise-seaparadise.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8B%A2%E3%82%B7%E3%83%BC%E3%83%91%E3%83%A9%E3%83%80%E3%82%A4%E3%82%B9", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "shima-spain-village", "region": "ise-shima", "name": "志摩スペイン村 パルケエスパーニャ", "category": "テーマパーク・レジャー", "feature": "スペインの街並みを再現したテーマパーク。アトラクションとショーで1日遊べる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:30–17:00（時期により延長あり）。休園日あり、公式カレンダー要確認", "openTime": "09:30", "closeTime": "17:00", "standardStayMin": 180, "address": "三重県志摩市磯部町坂崎", "officialUrl": "https://www.parque-net.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BF%97%E6%91%A9%E3%82%B9%E3%83%9A%E3%82%A4%E3%83%B3%E6%9D%91%20%E3%83%91%E3%83%AB%E3%82%B1%E3%82%A8%E3%82%B9%E3%83%91%E3%83%BC%E3%83%8B%E3%83%A3", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "yokoyama-observatory", "region": "ise-shima", "name": "横山展望台 横山天空カフェテラス", "category": "自然・散策", "feature": "英虞湾のリアス海岸を一望できる展望台。カフェテラスで休憩しながら絶景を楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）展望台は終日開放。カフェ 09:00–17:00頃", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 50, "address": "三重県志摩市阿児町鵜方875-20", "officialUrl": "https://www.kanko-shima.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%A8%AA%E5%B1%B1%E5%B1%95%E6%9C%9B%E5%8F%B0", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "kashikojima-cruise", "region": "ise-shima", "name": "賢島エスパーニャクルーズ", "category": "観光・散策", "feature": "英虞湾を巡る遊覧船。真珠筏が浮かぶ穏やかな湾内クルーズが人気", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:30頃から定期出航（季節・天候で変動）。公式で運航状況を確認", "openTime": "09:30", "closeTime": "16:30", "standardStayMin": 60, "address": "三重県志摩市阿児町神明747-2 賢島港", "officialUrl": "https://shima-marineleisure.com/cruise/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B3%A2%E5%B3%B6%E3%82%A8%E3%82%B9%E3%83%91%E3%83%BC%E3%83%8B%E3%83%A3%E3%82%AF%E3%83%AB%E3%83%BC%E3%82%BA", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "shima-mediterranean", "region": "ise-shima", "name": "志摩地中海村", "category": "観光・散策", "feature": "地中海の街並みを再現したリゾート。散策・カフェ・体験工房が揃い、写真映えも人気", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10:00–日没頃（施設により異なる）", "openTime": "10:00", "closeTime": "17:00", "standardStayMin": 90, "address": "三重県志摩市浜島町迫子2619-1", "officialUrl": "https://www.puebloamigo.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BF%97%E6%91%A9%E5%9C%B0%E4%B8%AD%E6%B5%B7%E6%9D%91", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "daiozaki-lighthouse", "region": "ise-shima", "name": "大王崎灯台", "category": "自然・散策", "feature": "太平洋を望む白い灯台。参観できる灯台で、大王崎の漁師町散策とセットで", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–16:00（季節により変動）。荒天時は休館あり", "openTime": "09:00", "closeTime": "16:00", "standardStayMin": 45, "address": "三重県志摩市大王町波切54", "officialUrl": "https://www.tokokai.org/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E7%8E%8B%E5%B4%8E%E7%81%AF%E5%8F%B0", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "ise-ninja-kingdom", "region": "ise-shima", "name": "伊勢忍者キングダム", "category": "テーマパーク・レジャー", "feature": "安土桃山時代を再現したテーマパーク。忍者体験や時代劇ショーが楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–17:00（季節変動あり）", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 120, "address": "三重県伊勢市二見町三津1201-1", "officialUrl": "https://www.ise-jokamachi.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BC%8A%E5%8B%A2%E5%BF%8D%E8%80%85%E3%82%AD%E3%83%B3%E3%82%B0%E3%83%80%E3%83%A0", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "toba-tenbodai", "region": "ise-shima", "name": "鳥羽展望台", "category": "自然・散策", "feature": "パールロード沿いの展望台。鳥羽湾から太平洋まで見渡せるドライブの休憩スポット", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）売店 09:00–17:00頃。展望台は日中利用可", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 30, "address": "三重県鳥羽市国崎町大岳3-3", "officialUrl": "https://www.toba.gr.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%B3%A5%E7%BE%BD%E5%B1%95%E6%9C%9B%E5%8F%B0%20%E3%83%91%E3%83%BC%E3%83%AB%E3%83%AD%E3%83%BC%E3%83%89", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "hojyoen-kashikojima", "region": "ise-shima", "name": "賢島宝生苑（日帰り温泉）", "category": "温泉・リラックス", "feature": "英虞湾を望む庭園露天風呂が自慢。日帰り入浴で旅の締めに立ち寄れる温泉宿", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）日帰り入浴の受付時間は公式要確認", "openTime": "11:00", "closeTime": "20:00", "standardStayMin": 90, "address": "三重県志摩市阿児町神明718-3", "officialUrl": "https://www.hojoen.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B3%A2%E5%B3%B6%E5%AE%9D%E7%94%9F%E8%8B%91", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "hinjitsukan", "region": "ise-shima", "name": "賓日館", "category": "文化・歴史", "feature": "二見にある国指定重要文化財の迎賓施設。明治期の建築と日本庭園が見どころ", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–17:00（最終入館16:30）。火曜休（祝日は開館）", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 50, "address": "三重県伊勢市二見町茶屋566-2", "officialUrl": "https://hinjitsukan.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E8%B3%93%E6%97%A5%E9%A4%A8%20%E4%BA%8C%E8%A6%8B", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "osaka-castle", "region": "osaka", "name": "大阪城 天守閣", "category": "文化・歴史", "feature": "大阪のシンボル。豊臣秀吉ゆかりの展示と最上階からの眺望が楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–17:00（最終入館16:30、季節延長あり）。12/28–1/1休", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 90, "address": "大阪府大阪市中央区大阪城1-1", "officialUrl": "https://www.osakacastle.net/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E9%98%AA%E5%9F%8E%20%E5%A4%A9%E5%AE%88%E9%96%A3", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "osaka-castle-park", "region": "osaka", "name": "大阪城公園", "category": "自然・散策", "feature": "天守閣を囲む広大な公園。梅林・桜・西の丸庭園など季節の散策が楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）常時開園（園内施設は別）", "openTime": "00:00", "closeTime": "23:59", "standardStayMin": 60, "address": "大阪府大阪市中央区大阪城", "officialUrl": "https://osakacastlepark.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E9%98%AA%E5%9F%8E%E5%85%AC%E5%9C%92", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "tsutenkaku", "region": "osaka", "name": "通天閣", "category": "観光・散策", "feature": "新世界のシンボルタワー。展望台とビリケンさん、周辺の串カツ散策が定番コース", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10:00–20:00（最終入場19:30）。無休（メンテナンス休あり）", "openTime": "10:00", "closeTime": "20:00", "standardStayMin": 60, "address": "大阪府大阪市浪速区恵美須東1-18-6", "officialUrl": "https://www.tsutenkaku.co.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%80%9A%E5%A4%A9%E9%96%A3", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "shinsekai", "region": "osaka", "name": "新世界・ジャンジャン横丁", "category": "グルメ", "feature": "串カツとレトロな商店街で知られるエリア。食べ歩きと通天閣観光のセットが人気", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）店舗により異なる（昼から営業の店が多い）", "openTime": "10:00", "closeTime": "22:00", "standardStayMin": 70, "address": "大阪府大阪市浪速区恵美須東・新世界一帯", "officialUrl": "https://osaka-info.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%96%B0%E4%B8%96%E7%95%8C%20%E3%82%B8%E3%83%A3%E3%83%B3%E3%82%B8%E3%83%A3%E3%83%B3%E6%A8%AA%E4%B8%81", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "dotonbori", "region": "osaka", "name": "道頓堀（グリコサイン・とんぼりリバーウォーク）", "category": "観光・散策", "feature": "大阪ミナミの代表エリア。グリコサイン前の記念撮影と川沿い散策、食べ歩きが楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）散策は終日可（店舗により異なる）", "openTime": "00:00", "closeTime": "23:59", "standardStayMin": 60, "address": "大阪府大阪市中央区道頓堀1丁目一帯", "officialUrl": "https://osaka-info.jp/spot/dotonbori/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%81%93%E9%A0%93%E5%A0%80%20%E3%82%B0%E3%83%AA%E3%82%B3%E3%82%B5%E3%82%A4%E3%83%B3", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "kuromon-market", "region": "osaka", "name": "黒門市場", "category": "グルメ", "feature": "『大阪の台所』と呼ばれる市場。新鮮な海鮮や和牛、果物の食べ歩きが人気", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–18:00頃（店舗により異なる）。日曜・祝日休の店あり", "openTime": "09:00", "closeTime": "18:00", "standardStayMin": 60, "address": "大阪府大阪市中央区日本橋2-4-1", "officialUrl": "https://kuromon.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%BB%92%E9%96%80%E5%B8%82%E5%A0%B4%20%E5%A4%A7%E9%98%AA", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "kaiyukan", "region": "osaka", "name": "海遊館", "category": "観光・散策", "feature": "ジンベエザメが泳ぐ世界最大級の水族館。天保山エリア観光の中心", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10:00–20:00（最終入館19:00、季節変動あり）。不定休", "openTime": "10:00", "closeTime": "20:00", "standardStayMin": 150, "address": "大阪府大阪市港区海岸通1-1-10", "officialUrl": "https://www.kaiyukan.com/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%B5%B7%E9%81%8A%E9%A4%A8%20%E5%A4%A7%E9%98%AA", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "abeno-harukas", "region": "osaka", "name": "あべのハルカス ハルカス300（展望台）", "category": "観光・散策", "feature": "地上300mの展望台。大阪市内を一望でき、天王寺エリア観光の締めにも", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–22:00（最終入場21:30）。無休", "openTime": "09:00", "closeTime": "22:00", "standardStayMin": 70, "address": "大阪府大阪市阿倍野区阿倍野筋1-1-43", "officialUrl": "https://www.abenoharukas-300.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%82%E3%81%B9%E3%81%AE%E3%83%8F%E3%83%AB%E3%82%AB%E3%82%B9%20%E3%83%8F%E3%83%AB%E3%82%AB%E3%82%B9300", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "umeda-sky", "region": "osaka", "name": "梅田スカイビル 空中庭園展望台", "category": "観光・散策", "feature": "2棟をつなぐ空中庭園が名物の展望台。梅田のビル群と夕景・夜景が人気", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:30–22:30（最終入場22:00）。無休", "openTime": "09:30", "closeTime": "22:30", "standardStayMin": 60, "address": "大阪府大阪市北区大淀中1-1-88", "officialUrl": "https://www.skybldg.co.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%A2%85%E7%94%B0%E3%82%B9%E3%82%AB%E3%82%A4%E3%83%93%E3%83%AB%20%E7%A9%BA%E4%B8%AD%E5%BA%AD%E5%9C%92%E5%B1%95%E6%9C%9B%E5%8F%B0", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "shitennoji", "region": "osaka", "name": "四天王寺", "category": "文化・歴史", "feature": "聖徳太子ゆかりの日本最古級の官寺。五重塔と伽藍、宝物館が見どころ", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）08:30–16:30（季節により変動）。休館日あり", "openTime": "08:30", "closeTime": "16:30", "standardStayMin": 70, "address": "大阪府大阪市天王寺区四天王寺1-11-18", "officialUrl": "https://www.shitennoji.or.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%9B%9B%E5%A4%A9%E7%8E%8B%E5%AF%BA%20%E5%A4%A7%E9%98%AA", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "sumiyoshi-taisha", "region": "osaka", "name": "住吉大社", "category": "文化・歴史", "feature": "全国の住吉神社の総本社。太鼓橋（反橋）と住吉造の本殿で知られる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）06:00–17:00（季節により開門時間が変動）", "openTime": "06:00", "closeTime": "17:00", "standardStayMin": 60, "address": "大阪府大阪市住吉区住吉2-9-89", "officialUrl": "https://www.sumiyoshitaisha.net/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BD%8F%E5%90%89%E5%A4%A7%E7%A4%BE", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "osaka-tenmangu", "region": "osaka", "name": "大阪天満宮", "category": "文化・歴史", "feature": "学問の神様・菅原道真を祀る神社。天神祭で知られ、天神橋筋商店街とあわせて散策できる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–17:00（授与所）", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 40, "address": "大阪府大阪市北区天神橋2-1-8", "officialUrl": "https://osakatemmangu.or.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E9%98%AA%E5%A4%A9%E6%BA%80%E5%AE%AE", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "tenjinbashisuji", "region": "osaka", "name": "天神橋筋商店街", "category": "買い物", "feature": "日本一長い商店街として知られる全長約2.6kmのアーケード。食べ歩きと買い物が楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10:00–19:00頃（店舗により異なる）", "openTime": "10:00", "closeTime": "20:00", "standardStayMin": 70, "address": "大阪府大阪市北区天神橋1–6丁目一帯", "officialUrl": "https://tenjinbashisuji.or.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E7%A5%9E%E6%A9%8B%E7%AD%8B%E5%95%86%E5%BA%97%E8%A1%97", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "namba-grand-kagetsu", "region": "osaka", "name": "なんばグランド花月", "category": "観光・散策", "feature": "吉本新喜劇と漫才の殿堂。なんば観光の合間に本場のお笑いを楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）公演スケジュールによる（公式で要確認）", "openTime": "10:00", "closeTime": "20:00", "standardStayMin": 120, "address": "大阪府大阪市中央区難波千日前11-6", "officialUrl": "https://www.yoshimoto.co.jp/ngk/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%81%AA%E3%82%93%E3%81%B0%E3%82%B0%E3%83%A9%E3%83%B3%E3%83%89%E8%8A%B1%E6%9C%88", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "shinsaibashisuji", "region": "osaka", "name": "心斎橋筋商店街", "category": "買い物", "feature": "ミナミ最大のショッピングアーケード。道頓堀から心斎橋まで歩いて楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）11:00–20:00頃（店舗により異なる）", "openTime": "11:00", "closeTime": "20:00", "standardStayMin": 60, "address": "大阪府大阪市中央区心斎橋筋1–2丁目一帯", "officialUrl": "https://www.shinsaibashi.or.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%BF%83%E6%96%8E%E6%A9%8B%E7%AD%8B%E5%95%86%E5%BA%97%E8%A1%97", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "hozenji-yokocho", "region": "osaka", "name": "法善寺横丁・水掛不動尊", "category": "文化・歴史", "feature": "石畳の路地と苔むした水掛不動尊で知られる、なんばの静かな一角。夫婦善哉も名物", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）散策は終日可（店舗により異なる）", "openTime": "00:00", "closeTime": "23:59", "standardStayMin": 35, "address": "大阪府大阪市中央区難波1-2-16付近", "officialUrl": "https://osaka-info.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E6%B3%95%E5%96%84%E5%AF%BA%E6%A8%AA%E4%B8%81", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "nakanoshima-museum", "region": "osaka", "name": "大阪中之島美術館", "category": "文化・歴史", "feature": "2022年開館の美術館。近現代美術のコレクションと企画展、中之島散策とセットで", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10:00–17:00（最終入館16:30）。月曜休（祝日は開館）", "openTime": "10:00", "closeTime": "17:00", "standardStayMin": 90, "address": "大阪府大阪市北区中之島4-3-1", "officialUrl": "https://nakka-art.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E9%98%AA%E4%B8%AD%E4%B9%8B%E5%B3%B6%E7%BE%8E%E8%A1%93%E9%A4%A8", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "osaka-museum-history", "region": "osaka", "name": "大阪歴史博物館", "category": "文化・歴史", "feature": "大阪城の隣で大阪の歴史を学べる博物館。最上階からは大阪城が一望できる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:30–17:00（金曜は20:00まで、最終入館30分前）。火曜休", "openTime": "09:30", "closeTime": "17:00", "standardStayMin": 80, "address": "大阪府大阪市中央区大手前4-1-32", "officialUrl": "https://www.osakamushis.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E9%98%AA%E6%AD%B4%E5%8F%B2%E5%8D%9A%E7%89%A9%E9%A4%A8", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "tempozan-marketplace", "region": "osaka", "name": "天保山マーケットプレース・大観覧車", "category": "観光・散策", "feature": "海遊館隣接の商業施設と大観覧車。ベイエリアの景色と食事・買い物が楽しめる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）11:00–20:00頃（店舗・季節により異なる）", "openTime": "11:00", "closeTime": "20:00", "standardStayMin": 60, "address": "大阪府大阪市港区海岸通1-1-10", "officialUrl": "https://www.tempozan.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%A4%A9%E4%BF%9D%E5%B1%B1%E3%83%9E%E3%83%BC%E3%82%B1%E3%83%83%E3%83%88%E3%83%97%E3%83%AC%E3%83%BC%E3%82%B9", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "namba-yasaka", "region": "osaka", "name": "難波八阪神社", "category": "文化・歴史", "feature": "大きな獅子頭の舞台で知られる神社。なんば駅から近く、短時間で立ち寄れる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）09:00–17:00（授与所）", "openTime": "09:00", "closeTime": "17:00", "standardStayMin": 25, "address": "大阪府大阪市浪速区元町2-9-19", "officialUrl": "https://nambayasaka.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E9%9B%A3%E6%B3%A2%E5%85%AB%E9%98%AA%E7%A5%9E%E7%A4%BE", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "spa-world", "region": "osaka", "name": "スパワールド 世界の大温泉", "category": "温泉・リラックス", "feature": "世界各国の温泉を再現した大型温浴施設。新世界・通天閣観光の後に立ち寄れる", "pricePerPerson": null, "priceConfirmed": false, "priceNote": "ドッピー裏取り未完了のため未確認（予算計算に含めない）", "hoursText": "（目安・未確認）10:00–翌08:45（受付時間は公式要確認）。不定休", "openTime": "10:00", "closeTime": "23:59", "standardStayMin": 120, "address": "大阪府大阪市浪速区恵美須東3-4-24", "officialUrl": "https://www.spaworld.co.jp/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E3%82%B9%E3%83%91%E3%83%AF%E3%83%BC%E3%83%AB%E3%83%89%20%E5%A4%A7%E9%98%AA", "sourceStatus": "unverified", "dataConfirmed": false, "sourcePlan": null}, {"id": "nijo-castle", "region": "kyoto", "name": "元離宮二条城", "category": "文化・歴史", "feature": "二の丸御殿＋二の丸庭園付きのプラン。入城のみ（800円）は別商品のため本登録の対象外", "pricePerPerson": 1300, "priceConfirmed": true, "priceNote": "二の丸御殿＋二の丸庭園付き1,300円（確認済み）。入城のみ800円は別商品として扱う（滞在目安は未確定のため本登録の対象外）。二の丸御殿の観覧受付は16:10まで", "hoursText": "【日程別・調査済み】通常08:45–17:00（入城受付16:00まで、二の丸御殿観覧受付16:10まで）。2026/12/6のみ入城受付12:00・二の丸12:10。12/29〜31は城全体が休城。12/8・15・22・26〜28、2027/1/1〜3・5・12・19・26は二の丸御殿休止のため本プラン（御殿付き）では訪問不可（入城のみは可）。日程外は未確認", "openTime": "08:45", "closeTime": "17:00", "hoursSchedule": [{"from": "2026-12-06", "to": "2026-12-06", "open": "08:45", "close": "17:00", "ticketDeadline": "12:00"}, {"from": "2026-12-07", "to": "2026-12-07", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2026-12-08", "to": "2026-12-08", "closed": true}, {"from": "2026-12-09", "to": "2026-12-14", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2026-12-15", "to": "2026-12-15", "closed": true}, {"from": "2026-12-16", "to": "2026-12-21", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2026-12-22", "to": "2026-12-22", "closed": true}, {"from": "2026-12-23", "to": "2026-12-25", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2026-12-26", "to": "2026-12-31", "closed": true}, {"from": "2027-01-01", "to": "2027-01-03", "closed": true}, {"from": "2027-01-04", "to": "2027-01-04", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2027-01-05", "to": "2027-01-05", "closed": true}, {"from": "2027-01-06", "to": "2027-01-11", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2027-01-12", "to": "2027-01-12", "closed": true}, {"from": "2027-01-13", "to": "2027-01-18", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2027-01-19", "to": "2027-01-19", "closed": true}, {"from": "2027-01-20", "to": "2027-01-25", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}, {"from": "2027-01-26", "to": "2027-01-26", "closed": true}, {"from": "2027-01-27", "to": "2027-03-31", "open": "08:45", "close": "17:00", "ticketDeadline": "16:00"}], "scheduleSource": "二条城 公式案内・公式告知をドッピーが2026-12-06に確認（CASE-0002-D2、ai-business-lab reports/CASE-0002-D2.md）。二の丸御殿休止日は本プラン（御殿付き）の休業日として登録。入城のみの滞在目安は未確定。", "standardStayMin": 90, "address": "京都府京都市中京区二条通堀川西入二条城町541", "officialUrl": "https://nijo-jocastle.city.kyoto.lg.jp/guide/annai/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E5%85%83%E9%9B%A2%E5%AE%AE%E4%BA%8C%E6%9D%A1%E5%9F%8E", "sourcePlan": "CASE-0002-D2", "dataConfirmed": true}, {"id": "kyoto-railway-museum", "region": "kyoto", "name": "京都鉄道博物館", "category": "観光・散策", "feature": "本館・屋外展示場で約2時間。SLや運転体験の待ち時間は別。雨天は本館中心とし、屋外展示を短縮する", "pricePerPerson": 1500, "priceConfirmed": true, "priceSchedule": [{"to": "2027-02-28", "price": 1500}, {"from": "2027-03-01", "price": 1900}], "priceNote": "一般当日1,500円（2027/2/28まで）・2027/3/1から当日1,900円（税込、確認済み）。前売は2/28まで1,500円・3/1から1,800円。予算計算は当日価格を使う。参考：大学生・高校生1,300円、中学生・小学生500円、幼児（3歳以上）200円（公式アクセスページ記載）", "hoursText": "【日程別・調査済み】通常10:00–17:00（入館締切16:30）。原則水曜休（祝日・学校休業期間は開館の例外あり）。2026/12/8臨時休館、12/9水曜休、12/30〜2027/1/1年末年始休館。12/29・2027/1/2・1/3は開館。2027/1/6・1/12〜13・1/19〜20・2/2〜4は休館（追補確認済み。1/12〜19の連続休館ではない）。1/14・1/18は開館。日程外は未確認", "openTime": "10:00", "closeTime": "17:00", "hoursSchedule": [{"from": "2026-12-06", "to": "2026-12-07", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2026-12-08", "to": "2026-12-08", "closed": true}, {"from": "2026-12-09", "to": "2026-12-09", "closed": true}, {"from": "2026-12-10", "to": "2026-12-15", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2026-12-16", "to": "2026-12-16", "closed": true}, {"from": "2026-12-17", "to": "2026-12-22", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2026-12-23", "to": "2026-12-23", "closed": true}, {"from": "2026-12-24", "to": "2026-12-29", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2026-12-30", "to": "2027-01-01", "closed": true}, {"from": "2027-01-02", "to": "2027-01-05", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-01-06", "to": "2027-01-06", "closed": true}, {"from": "2027-01-07", "to": "2027-01-11", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-01-12", "to": "2027-01-13", "closed": true}, {"from": "2027-01-14", "to": "2027-01-18", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-01-19", "to": "2027-01-20", "closed": true}, {"from": "2027-01-21", "to": "2027-01-26", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-01-27", "to": "2027-01-27", "closed": true}, {"from": "2027-01-28", "to": "2027-02-01", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-02-02", "to": "2027-02-04", "closed": true}, {"from": "2027-02-05", "to": "2027-02-09", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-02-10", "to": "2027-02-10", "closed": true}, {"from": "2027-02-11", "to": "2027-02-16", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-02-17", "to": "2027-02-17", "closed": true}, {"from": "2027-02-18", "to": "2027-02-23", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-02-24", "to": "2027-02-24", "closed": true}, {"from": "2027-02-25", "to": "2027-03-02", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-03-03", "to": "2027-03-03", "closed": true}, {"from": "2027-03-04", "to": "2027-03-09", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-03-10", "to": "2027-03-10", "closed": true}, {"from": "2027-03-11", "to": "2027-03-16", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-03-17", "to": "2027-03-17", "closed": true}, {"from": "2027-03-18", "to": "2027-03-23", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-03-24", "to": "2027-03-24", "closed": true}, {"from": "2027-03-25", "to": "2027-03-30", "open": "10:00", "close": "17:00", "ticketDeadline": "16:30"}, {"from": "2027-03-31", "to": "2027-03-31", "closed": true}], "scheduleSource": "京都鉄道博物館 公式利用案内・公式カレンダー・改定資料をドッピーが2026-12-06に確認（CASE-0002-D2）。ドッピー補足コメント（ai-business-lab Issue #14、2026-12-06 14:29 JST）の訂正（12/8臨時休館・12/31年末休館・3/1は料金改定のみで09:00開館なし）を反映。追補報告書（ai-business-lab reports/CASE-0002-D3-KYOTO-FOLLOWUP.md、固定コミット d5030240、ドッピー 2026-12-06 17:12 JST）で 2027/1/6・1/12・1/19・2/2〜4 の休館を年付きで確認し、日付指定の休館として登録（連続休館は1/12〜13と1/19〜20で、1/12〜19の連続休館ではない）。", "standardStayMin": 120, "address": "京都府京都市下京区観喜寺町", "officialUrl": "https://www.kyotorailwaymuseum.jp/guide/", "reservationUrl": null, "mapUrl": "https://www.google.com/maps/search/?api=1&query=%E4%BA%AC%E9%83%BD%E9%89%84%E9%81%93%E5%8D%9A%E7%89%A9%E9%A4%A8", "sourcePlan": "CASE-0002-D2", "dataConfirmed": true}]}, "travel": {"dataStatus": "dev", "note": "Phase2開発データv2の dev 行程に記録された moveMinToNext のみを採用。ここに無い区間は未確認とし、確定値として表示しない。逆方向は同じ所要時間として扱う（徒歩区間のため）。 2026-12-05社長指示で出発・帰着地点の選択肢を拡充（伊勢志摩8件・大阪12件）。追加地点から施設への移動時間は調査済みデータがないため未確認として扱う。2026-12-06：toba-aquarium → toba-station は復路の調査値15分のため往路10分と別扱いとし、逆方向を同じ所要時間として扱う記述はこの区間には適用しない。2026-12-06：京都の22方向別候補を追加（CASE-0002-D2）。確定 legs は空で、候補はすべて legCandidates（計算には使わない）。", "nodes": [{"id": "iseshi-station", "name": "近鉄・JR伊勢市駅", "region": "ise-shima"}, {"id": "ujiyamada-station", "name": "近鉄宇治山田駅", "region": "ise-shima"}, {"id": "isuzugawa-station", "name": "近鉄五十鈴川駅", "region": "ise-shima"}, {"id": "toba-station", "name": "近鉄・JR鳥羽駅", "region": "ise-shima"}, {"id": "ugata-station", "name": "近鉄鵜方駅", "region": "ise-shima"}, {"id": "kashikojima-station", "name": "近鉄賢島駅", "region": "ise-shima"}, {"id": "naiku-parking", "name": "伊勢市営 内宮A1/A2駐車場", "region": "ise-shima"}, {"id": "geku-parking", "name": "伊勢市営 外宮駐車場", "region": "ise-shima"}, {"id": "jr-osaka-station", "name": "JR大阪駅", "region": "osaka"}, {"id": "umeda-station", "name": "Osaka Metro・阪急 梅田駅", "region": "osaka"}, {"id": "shin-osaka-station", "name": "新大阪駅", "region": "osaka"}, {"id": "yodoyabashi-station", "name": "Osaka Metro 淀屋橋駅", "region": "osaka"}, {"id": "honmachi-station", "name": "Osaka Metro 本町駅", "region": "osaka"}, {"id": "shinsaibashi-station", "name": "Osaka Metro 心斎橋駅", "region": "osaka"}, {"id": "namba-station", "name": "南海なんば駅", "region": "osaka"}, {"id": "metro-namba-station", "name": "Osaka Metro なんば駅", "region": "osaka"}, {"id": "tennoji-station", "name": "天王寺駅", "region": "osaka"}, {"id": "kyobashi-station", "name": "京橋駅", "region": "osaka"}, {"id": "tsuruhashi-station", "name": "鶴橋駅", "region": "osaka"}, {"id": "osakajokoen-station", "name": "大阪城公園駅", "region": "osaka"}, {"id": "kitahama-station", "name": "Osaka Metro 北浜駅", "region": "osaka"}, {"id": "jr-kyoto-station", "name": "JR京都駅（中央口を徒歩の起終点にする）", "region": "kyoto"}, {"id": "metro-kyoto-station", "name": "地下鉄京都駅（K11）", "region": "kyoto"}, {"id": "karasuma-oike-station", "name": "地下鉄烏丸御池駅（K08/T13）", "region": "kyoto"}, {"id": "nijojo-mae-station", "name": "地下鉄二条城前駅（T14）", "region": "kyoto"}, {"id": "metro-nijo-station", "name": "地下鉄二条駅（T15）", "region": "kyoto"}, {"id": "jr-nijo-station", "name": "JR二条駅", "region": "kyoto"}, {"id": "umekoji-kyotonishi-station", "name": "JR梅小路京都西駅", "region": "kyoto"}, {"id": "kyoto-ekimae-bus-stop", "name": "京都駅前バス停（系統別のりば）", "region": "kyoto"}, {"id": "nijojo-mae-bus-stop", "name": "二条城前バス停（方向別のりば）", "region": "kyoto"}], "legs": [{"from": "toba-station", "to": "sazanami-toba", "minutes": 10, "sourcePlan": "ise-seafood-02"}, {"from": "sazanami-toba", "to": "toba-marche", "minutes": 15, "sourcePlan": "ise-seafood-02"}, {"from": "toba-marche", "to": "toba-station", "minutes": 2, "sourcePlan": "ise-seafood-02"}, {"from": "naiku-parking", "to": "isejingu-naiku", "minutes": 5, "sourcePlan": "ise-stroll-04"}, {"from": "isejingu-naiku", "to": "okage-yokocho", "minutes": 10, "sourcePlan": "ise-stroll-04"}, {"from": "okage-yokocho", "to": "fukusuke", "minutes": 0, "sourcePlan": "ise-stroll-04", "note": "同一エリア内（おかげ横丁内）"}, {"from": "fukusuke", "to": "naiku-parking", "minutes": 10, "sourcePlan": "ise-stroll-04"}, {"from": "namba-station", "to": "weishin-namba", "minutes": 5, "sourcePlan": "osaka-lunch-02"}, {"from": "weishin-namba", "to": "namba-parks", "minutes": 8, "sourcePlan": "osaka-lunch-02"}, {"from": "yodoyabashi-station", "to": "osaka-chuokokaido", "minutes": 5, "sourcePlan": "osaka-walk-04"}, {"from": "osaka-chuokokaido", "to": "nakanoshima-park", "minutes": 5, "sourcePlan": "osaka-walk-04"}, {"from": "jr-osaka-station", "to": "noka-osaka", "minutes": 10, "sourcePlan": "osaka-reward-05"}, {"from": "noka-osaka", "to": "grandfront-osaka", "minutes": 5, "sourcePlan": "osaka-reward-05"}, {"from": "namba-station", "to": "parks-cinema", "minutes": 5, "sourcePlan": "osaka-rain-06"}, {"from": "parks-cinema", "to": "weishin-namba", "minutes": 8, "sourcePlan": "osaka-rain-06"}, {"from": "ugata-station", "to": "michinoeki-iseshima", "minutes": 15, "sourcePlan": "ise-onsen-01", "sourceStatus": "hold-plan"}, {"from": "michinoeki-iseshima", "to": "himawari-no-yu", "minutes": 20, "sourcePlan": "ise-onsen-01", "sourceStatus": "hold-plan"}, {"from": "himawari-no-yu", "to": "ugata-station", "minutes": 15, "sourcePlan": "ise-onsen-01", "sourceStatus": "hold-plan"}, {"from": "toba-station", "to": "asakuma-summit", "minutes": 25, "sourcePlan": "ise-drive-03", "sourceStatus": "hold-plan"}, {"from": "asakuma-summit", "to": "naiku-parking", "minutes": 20, "sourcePlan": "ise-drive-03", "sourceStatus": "hold-plan"}, {"from": "kashikojima-station", "to": "lamere-shima", "minutes": 10, "sourcePlan": "ise-reward-05", "sourceStatus": "hold-plan"}, {"from": "lamere-shima", "to": "espana-cruise", "minutes": 15, "sourcePlan": "ise-reward-05", "sourceStatus": "hold-plan"}, {"from": "espana-cruise", "to": "kashikojima-station", "minutes": 2, "sourcePlan": "ise-reward-05", "sourceStatus": "hold-plan"}, {"from": "toba-station", "to": "toba-aquarium", "minutes": 10, "sourcePlan": "ise-rain-06", "sourceStatus": "hold-plan", "note": "水族館公式の約10分（往路）"}, {"from": "toba-aquarium", "to": "toba-station", "minutes": 15, "sourcePlan": "ise-rain-06", "sourceStatus": "hold-plan", "note": "伊勢志摩観光コンベンション機構の約15分（復路）。2026-12-06に往路10分と別扱いに修正（ドッピー調査 2026-12-05）"}, {"from": "jr-osaka-station", "to": "newmunchen-umeda", "minutes": 5, "sourcePlan": "osaka-drink-01", "sourceStatus": "hold-plan"}, {"from": "newmunchen-umeda", "to": "grandfront-osaka", "minutes": 10, "sourcePlan": "osaka-drink-01", "sourceStatus": "hold-plan"}, {"from": "kitahama-station", "to": "gokan-kitahama", "minutes": 2, "sourcePlan": "osaka-cafe-03", "sourceStatus": "hold-plan"}, {"from": "gokan-kitahama", "to": "kitahama-retro", "minutes": 5, "sourcePlan": "osaka-cafe-03", "sourceStatus": "hold-plan"}], "legCandidates": [{"from": "toba-station", "to": "mikimoto-pearl-island", "candidates": [5, 10], "note": "真珠島公式アクセス5分、地域観光機構のコース約10分。値に幅があり、短い値を前提に締切を保証しないため確定区間として登録しない（ドッピー調査 2026-12-05）。計算には使わない。", "useInCalculation": false}, {"from": "toba-aquarium", "to": "mikimoto-pearl-island", "candidates": [2, 6], "note": "三重の教育旅行資料で2分（候補）、真珠島・水族館前のりば経由で約6分（5＋1）と推定（直接の実測値ではない）。5分は鳥羽駅→真珠島の公式値であり、この区間の直接値ではないため混同しない（ドッピー調査 2026-12-05、固定コミット 559018c）。計算には使わない。", "useInCalculation": false}, {"from": "mikimoto-pearl-island", "to": "toba-aquarium", "candidates": [5, 6], "note": "地域観光機構の2コースで約6分、別コースで約5分。往路と同一経路ではないため、片道の値で逆方向を決めない（ドッピー調査 2026-12-05）。計算には使わない。", "useInCalculation": false}, {"from": "mikimoto-pearl-island", "to": "toba-station", "candidates": [], "note": "同じ方向の施設入口～駅改札の一次資料は確認できず未確認。駅発の5分／10分は反転せず、復路の所要と帰着判定を出さない（ドッピー調査 2026-12-05）。計算には使わない。", "useInCalculation": false}, {"from": "jr-kyoto-station", "to": "kyoto-railway-museum", "candidates": [20], "note": "徒歩 約20分（公式の目安）。JR中央口から博物館入口。構内・待ち時間別。出典：https://www.kyotorailwaymuseum.jp/access/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "kyoto-railway-museum", "to": "jr-kyoto-station", "candidates": [], "note": "徒歩 未確認。同じ歩道を使う前提の参考20分は逆向き推定。逆向き独立案内未確認。出典：https://www.kyotorailwaymuseum.jp/access/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "umekoji-kyotonishi-station", "to": "kyoto-railway-museum", "candidates": [2], "note": "徒歩 約2分（公式の目安）。施設とJR西日本の両方で案内。出典：https://www.kyotorailwaymuseum.jp/access/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "kyoto-railway-museum", "to": "umekoji-kyotonishi-station", "candidates": [], "note": "徒歩 未確認。逆向き独立案内未確認。参考2分は逆向き推定。出典：https://www.westjr.co.jp/fan/kyotorailwaymuseum/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "jr-kyoto-station", "to": "nijo-castle", "candidates": [], "note": "地下鉄／市バス＋徒歩 全行程未確認。JR中央口→東大手門の全行程は未確認。地下鉄乗車部と停留所間は別レッグ。出典：https://ja.kyoto.travel/feature/traffic/access.php?id=7（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijo-castle", "to": "jr-kyoto-station", "candidates": [], "note": "地下鉄／市バス＋徒歩 全行程未確認。路線は確認済み。東大手門からJR中央口への全行程・復路乗車時間は未確認。出典：https://www2.city.kyoto.lg.jp/kotsu/busdia/hyperdia/18530001.htm（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijo-castle", "to": "kyoto-railway-museum", "candidates": [], "note": "地下鉄＋JR＋徒歩 全行程未確認。東大手門→二条城前→地下鉄二条→JR二条→梅小路京都西→鉄博の候補。徒歩・待ち・乗換込み未確認。出典：https://ja.kyoto.travel/feature/traffic/access.php?id=7（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "kyoto-railway-museum", "to": "nijo-castle", "candidates": [], "note": "地下鉄＋JR＋徒歩 全行程未確認。梅小路京都西→JR二条→地下鉄二条→二条城前の候補。徒歩・待ち・乗換込み未確認。出典：https://www.kyotorailwaymuseum.jp/access/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijojo-mae-station", "to": "nijo-castle", "candidates": [], "note": "徒歩 未確認。徒歩すぐの案内。分数は未確認。出典：https://nijo-jocastle.city.kyoto.lg.jp/access/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijo-castle", "to": "nijojo-mae-station", "candidates": [], "note": "徒歩 未確認。逆向き分数未確認。出典：https://nijo-jocastle.city.kyoto.lg.jp/access/（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "jr-nijo-station", "to": "nijo-castle", "candidates": [], "note": "徒歩 未確認。JR二条駅は代替経由点。直接徒歩は分数未確認。出典：https://ja.kyoto.travel/feature/traffic/access.php?id=7（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijo-castle", "to": "jr-nijo-station", "candidates": [], "note": "徒歩 未確認。直接徒歩は分数未確認。出典：https://ja.kyoto.travel/feature/traffic/access.php?id=7（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "metro-nijo-station", "to": "nijo-castle", "candidates": [], "note": "徒歩 未確認。城最寄りではなく東西線乗り継ぎ候補。直接徒歩は未確認。出典：https://ja.kyoto.travel/feature/traffic/access.php?id=7（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijo-castle", "to": "metro-nijo-station", "candidates": [], "note": "徒歩 未確認。直接徒歩は分数未確認。出典：https://ja.kyoto.travel/feature/traffic/access.php?id=7（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "kyoto-ekimae-bus-stop", "to": "nijojo-mae-bus-stop", "candidates": [20], "note": "市バス 約20分（公式の目安）。京都市交通局マップの停留所間約20分。施設入口までの全行程ではない。交通状況で変動。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000235/235428/sr_nishigamo_2025_250305.pdf#page=1（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijojo-mae-bus-stop", "to": "kyoto-ekimae-bus-stop", "candidates": [], "note": "市バス 未確認。京都行き9系統は確認済み。同方向の乗車目安未確認。出典：https://www2.city.kyoto.lg.jp/kotsu/busdia/hyperdia/18530001.htm（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "metro-kyoto-station", "to": "karasuma-oike-station", "candidates": [6], "note": "地下鉄 6分（公式区間値）。区間図の標準2+2+2分。待ち・乗換を含まない。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000073/73257/05_sonota02.pdf#page=56（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "karasuma-oike-station", "to": "metro-kyoto-station", "candidates": [6], "note": "地下鉄 6分（公式区間値）。共通区間図値。方向別の時刻・乗換は未確認。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000073/73257/05_sonota02.pdf#page=56（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "karasuma-oike-station", "to": "nijojo-mae-station", "candidates": [2], "note": "地下鉄 2分（公式区間値）。烏丸御池は東西線ホームを起点とする。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000073/73257/05_sonota02.pdf#page=56（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijojo-mae-station", "to": "karasuma-oike-station", "candidates": [2], "note": "地下鉄 2分（公式区間値）。共通区間図値。方向別の時刻は未確認。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000073/73257/05_sonota02.pdf#page=56（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "nijojo-mae-station", "to": "metro-nijo-station", "candidates": [2], "note": "地下鉄 2分（公式区間値）。地下鉄駅間のみ。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000073/73257/05_sonota02.pdf#page=56（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}, {"from": "metro-nijo-station", "to": "nijojo-mae-station", "candidates": [2], "note": "地下鉄 2分（公式区間値）。共通区間図値。方向別の時刻は未確認。出典：https://www.city.kyoto.lg.jp/kotsu/cmsfiles/contents/0000073/73257/05_sonota02.pdf#page=56（CASE-0002-D2）。計算には使わない。", "useInCalculation": false}], "directionNote": "移動時間は行程データに記録された一方向のみ調査済み。逆方向は根拠データがないため「推定」として表示し、確定値として扱わない（NAV-003-R1 #9）。2026-12-06：toba-aquarium → toba-station は復路の調査値15分に修正し、往路10分と別扱いとした。真珠島関連は値に幅があるため確定区間として登録せず legCandidates に分けて保持する（計算には使わない）。2026-12-06：京都の22方向別候補を追加（CASE-0002-D2）。確定 legs は空。数値あり9件は公式の目安・区間値で、通し時間ではないため確定区間として登録しない。未確認13件は候補なし（計算には使わない）。"}};
+</script>
+<script>
+"use strict";
+// 大人の休日ナビ 初期試作 NAV-002
+// 施設データ(data/facilities.json)と移動時間データ(data/travel-times.json)は画面処理から分離。
+// 移動時間が未確認の区間は確定値として表示しない。未確認料金は0円として計算しない。
+const $ = s => document.querySelector(s);
+let FACILITIES = [], LEGS = [], NODES = [];
+let selected = []; // {id, stayMin} 訪問順
+let currentCat = "すべて";
+
+const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m;};
+const toTime = m => { m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
+const yen = n => n.toLocaleString("ja-JP")+"円";
+const fac = id => FACILITIES.find(f=>f.id===id);
+const nodeName = id => { const n=NODES.find(n=>n.id===id); if(n) return n.name; const f=fac(id); return f?f.name:id;};
+// 移動時間: 調査済みデータは記録された一方向のみ。逆方向は根拠がないため「推定」。
+// 戻り値: {minutes, estimated} または null（未確認）。未確認を0分として扱わない。
+function legInfo(a,b){
+if(a===b) return {minutes:0, estimated:false};
+const direct = LEGS.find(l=>l.from===a&&l.to===b);
+if(direct) return {minutes:direct.minutes, estimated:false};
+const reverse = LEGS.find(l=>l.from===b&&l.to===a);
+if(reverse) return {minutes:reverse.minutes, estimated:true};
+return null;
+}
+function legMinutes(a,b){ const i=legInfo(a,b); return i?i.minutes:null; }
+
+async function init(){
+const [f,t] = (typeof window!=="undefined"&&window.__NAVI_DATA__)
+? [window.__NAVI_DATA__.facilities, window.__NAVI_DATA__.travel]
+: await Promise.all([
+fetch("data/facilities.json").then(r=>r.json()),
+fetch("data/travel-times.json").then(r=>r.json())
+]);
+FACILITIES=f.facilities; LEGS=t.legs; NODES=t.nodes;
+const today=new Date(); $("#tripDate").value=today.toISOString().slice(0,10);
+fillPoints(); renderCats(); renderSpots(); bind();
+loadSavedList();
+if(typeof renderDay==="function") renderDay();
+}
+function fillPoints(){
+const region=$("#region").value;
+const nodes=NODES.filter(n=>n.region===region);
+const opts=nodes.map(n=>`<option value="${n.id}">${n.name}</option>`).join("");
+$("#startPoint").innerHTML=opts; $("#returnPoint").innerHTML=opts;
+}
+function bind(){
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+$("#region").addEventListener("change",()=>{ selected=[]; currentCat="すべて"; fillPoints(); renderCats(); renderSpots(); renderPlan();});
+$("#toSpots").addEventListener("click",()=>showTab("spots"));
+$("#toPlan").addEventListener("click",()=>{ renderPlan(); showTab("plan");});
+$("#recalc").addEventListener("click",renderPlan);
+["people","budget","startTime","returnTime","startPoint","returnPoint","tripDate","transport"].forEach(id=>{
+$("#"+id).addEventListener("change",renderPlan);
+});
+// 旅行日を変更したら一覧の料金表示も再描画する（CASE-0002-D3-R1）。
+// 一覧は旅行日連動の料金のため、日付変更だけでは古い料金が残ってしまう。
+$("#tripDate").addEventListener("change",renderSpots);
+$("#savePlan").addEventListener("click",savePlan);
+$("#copyText").addEventListener("click",async()=>{ await navigator.clipboard.writeText($("#planText").value); alert("コピーしました");});
+$("#shareBtn").addEventListener("click",async()=>{
+const text=$("#planText").value;
+if(navigator.share){ try{ await navigator.share({title:"大人の休日ナビ プラン",text});}catch(e){}}
+else { await navigator.clipboard.writeText(text); alert("共有機能が使えないため、テキストをコピーしました");}
+});
+}
+function showTab(name){
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="tab-"+name));
+if(name==="plan") renderPlan();
+if(name==="save"){ renderPlanText(); loadSavedList();}
+}
+function renderCats(){
+const region=$("#region").value;
+const cats=["すべて",...new Set(FACILITIES.filter(f=>f.region===region).map(f=>f.category))];
+$("#catFilter").innerHTML=cats.map(c=>`<button data-cat="${c}" class="${c===currentCat?"active":""}">${c}</button>`).join("");
+document.querySelectorAll("#catFilter button").forEach(b=>b.addEventListener("click",()=>{ currentCat=b.dataset.cat; renderCats(); renderSpots();}));
+}
+function renderSpots(){
+const region=$("#region").value;
+const list=FACILITIES.filter(f=>f.region===region&&(currentCat==="すべて"||f.category===currentCat));
+$("#spotList").innerHTML=list.map(f=>{
+const checked=selected.some(s=>s.id===f.id);
+// 一覧の料金は旅行日連動（CASE-0002-D3-R1）。プラン計算と同じ priceForDate を使う。
+const sp=spotPriceText(f, $("#tripDate").value);
+const price=sp.text;
+return `<article class="spot">
+<h3>${f.name}<span class="badge ${sp.confirmed?"ok":""}">${sp.confirmed?"料金確認済み":"料金未確認"}</span>${f.sourceStatus==="unverified"?'<span class="badge">施設データ未確認</span>':""}</h3>
+<p>${f.feature}</p>
+<p class="meta">カテゴリー：${f.category}／料金（1人）：${price}<br>
+営業時間：${f.hoursText}<br>標準滞在時間：${f.standardStayMin}分<br>
+住所：${f.address}／情報確認日：2026-12-04</p>
+<p class="links"><a href="${f.officialUrl}" target="_blank" rel="noopener">公式サイト</a>
+<a href="${f.mapUrl}" target="_blank" rel="noopener">地図</a>
+${f.reservationUrl?`<a href="${f.reservationUrl}" target="_blank" rel="noopener">予約サイト</a>`:""}</p>
+<label class="pick"><input type="checkbox" data-pick="${f.id}" ${checked?"checked":""}> この施設を選ぶ</label>
+</article>`;
+}).join("") || "<p>該当する施設がありません。</p>";
+document.querySelectorAll("[data-pick]").forEach(cb=>cb.addEventListener("change",()=>{
+if(cb.checked){ const f=fac(cb.dataset.pick); selected.push({id:f.id,stayMin:f.standardStayMin});}
+else selected=selected.filter(s=>s.id!==cb.dataset.pick);
+updateSelSummary(); renderPlan();
+}));
+updateSelSummary();
+}
+function updateSelSummary(){
+$("#selSummary").textContent="選択済み："+selected.length+"件";
+$("#selCountBadge").textContent=selected.length?`(${selected.length})`:"";
+}
+// プラン計算: {items:[{fac,arrive,depart}], warnings:[], totalConfirmed, unknownPriceCount, returnEta|null, spare|null, unknownLegs}
+function calcPlan(){
+const start=toMin($("#startTime").value||"11:00");
+const wantReturn=toMin($("#returnTime").value||"17:00");
+const people=Math.max(1,parseInt($("#people").value||"1",10));
+const budgetPer=Math.max(0,parseInt($("#budget").value||"0",10));
+const startPoint=$("#startPoint").value, returnPoint=$("#returnPoint").value;
+const warnings=[]; const items=[];
+let cur=start, prev=startPoint, unknownLegs=0, estLegs=0, totalConfirmed=0, unknownPrice=0, broken=false;
+for(const s of selected){
+const f=fac(s.id); if(!f) continue;
+const pf=priceForDate(f, $("#tripDate").value);
+if(pf.confirmed) totalConfirmed+=pf.price; else { unknownPrice++; warnings.push(`料金未確認：${f.name} は予算合計に含めていません（0円として計算していません）`); }
+if(broken){ items.push({fac:f,arrive:null,depart:null,moveFromPrev:null,unknown:true}); prev=f.id; continue; }
+const info=legInfo(prev,f.id);
+if(!info){ unknownLegs++; broken=true; warnings.push(`移動時間未確認：${nodeName(prev)} → ${f.name}（この区間以降の時刻は確定できません）`); items.push({fac:f,arrive:null,depart:null,moveFromPrev:null,unknown:true}); prev=f.id; continue; }
+if(info.estimated) estLegs++;
+cur+=info.minutes;
+let arrive=cur;
+if(s.fixed){
+const ft=toMin(s.fixed.time);
+if(arrive>ft) warnings.push(`固定予定を守れません：${f.name}（${s.fixed.kind} ${s.fixed.time}）には ${arrive-ft}分 遅れます`);
+else arrive=ft;
+}
+const depart=arrive+s.stayMin; cur=depart;
+warnings.push(...hoursWarningsFor(f, arrive, depart, $("#tripDate").value, toTime, toMin));
+items.push({fac:f,arrive,depart,moveFromPrev:info.minutes,estimated:info.estimated});
+prev=f.id;
+}
+let returnEta=null, spare=null;
+if(items.length && !broken){
+const back=legInfo(prev,returnPoint);
+if(!back){ unknownLegs++; warnings.push(`移動時間未確認：${nodeName(prev)} → ${nodeName(returnPoint)}（帰着予定は確定できません）`); }
+else { if(back.estimated) estLegs++; returnEta=cur+back.minutes; spare=wantReturn-returnEta; if(spare<0) warnings.push(`時間超過：帰着予定 ${toTime(returnEta)} は帰着希望 ${$("#returnTime").value} を ${-spare}分 超えています`); }
+}
+if(broken) warnings.push("移動時間に未確認区間があるため、到着・帰着時刻は確定できません（未確認区間を0分として計算していません）");
+if(estLegs>0) warnings.push(`移動時間に推定区間が ${estLegs}件 あります（逆方向の調査データがない区間は推定表示です）`);
+const totalAll=totalConfirmed*people, budgetAll=budgetPer*people;
+if(items.length && totalConfirmed>budgetPer) warnings.push(`予算超過：確認済み料金の合計は1人 ${yen(totalConfirmed)} で、予算（1人 ${yen(budgetPer)}）を ${yen(totalConfirmed-budgetPer)} 超えています`);
+return {items,warnings,totalConfirmed,totalAll,budgetAll,people,budgetPer,unknownPrice,returnEta,spare,unknownLegs,startPoint,returnPoint};
+}
+function renderPlan(){
+const box=$("#timeline"), warn=$("#warnings"), sum=$("#planSummary");
+if(!selected.length){ box.innerHTML="<p>訪問先が選択されていません。「2 訪問先」で施設を選んでください。</p>"; warn.innerHTML=""; sum.innerHTML=""; $("#planText").value=""; return;}
+const r=calcPlan();
+warn.innerHTML=r.warnings.map(w=>`<div class="warn"><strong>警告</strong> ${w}</div>`).join("");
+let html=`<div class="move">出発：${nodeName(r.startPoint)} ${$("#startTime").value}</div>`;
+r.items.forEach((it,i)=>{
+html+=`<div class="move ${it.moveFromPrev===null?"unknown":""}">↓ 移動 ${it.moveFromPrev===null?"未確認（調査済みデータなし）":it.moveFromPrev+"分"+(it.estimated?"（推定）":"")}</div>`;
+html+=`<div class="tl-item"><span class="time">${it.arrive===null?"未確認":toTime(it.arrive)} – ${it.depart===null?"未確認":toTime(it.depart)}</span> ${it.fac.name}
+<div>滞在 <input class="stay-input" type="number" min="0" step="5" value="${selected[i].stayMin}" data-stay="${i}"> 分
+<button data-up="${i}" ${i===0?"disabled":""}>↑ 上へ</button>
+<button data-down="${i}" ${i===r.items.length-1?"disabled":""}>↓ 下へ</button>
+<button data-del="${i}">削除</button></div>
+<div>固定予定：<select data-fixedkind="${i}">
+<option value="">なし</option>
+<option value="飲食店の予約" ${selected[i].fixed&&selected[i].fixed.kind==="飲食店の予約"?"selected":""}>飲食店の予約</option>
+<option value="施設・体験の予約" ${selected[i].fixed&&selected[i].fixed.kind==="施設・体験の予約"?"selected":""}>施設・体験の予約</option>
+<option value="電車の出発" ${selected[i].fixed&&selected[i].fixed.kind==="電車の出発"?"selected":""}>電車の出発</option>
+</select> <input class="stay-input" type="time" data-fixedtime="${i}" value="${selected[i].fixed?selected[i].fixed.time:""}"> （設定すると再計算でも動きません）</div>
+<div class="links"><a href="${it.fac.mapUrl}" target="_blank" rel="noopener">地図</a>
+<a href="${it.fac.officialUrl}" target="_blank" rel="noopener">公式サイト</a>
+${it.fac.reservationUrl?`<a href="${it.fac.reservationUrl}" target="_blank" rel="noopener">予約サイト</a>`:""}</div></div>`;
+});
+const backInfo=r.items.length?legInfo(r.items[r.items.length-1].fac.id,r.returnPoint):null;
+html+=`<div class="move ${backInfo===null?"unknown":""}">↓ 移動 ${backInfo===null?"未確認（調査済みデータなし）":backInfo.minutes+"分"+(backInfo.estimated?"（推定）":"")}</div>`;
+html+=`<div class="tl-item"><span class="time">${r.returnEta===null?"未確認":toTime(r.returnEta)}</span> 帰着：${nodeName(r.returnPoint)}</div>`;
+box.innerHTML=html;
+sum.innerHTML=`<p>予算合計（確認済み料金のみ）：1人 ${yen(r.totalConfirmed)} ／ ${r.people}人合計 ${yen(r.totalAll)}</p>
+<p>予算：1人 ${yen(r.budgetPer)} ／ 合計 ${yen(r.budgetAll)}${r.unknownPrice?`／料金未確認の施設 ${r.unknownPrice}件 は含めていません`:""}</p>
+<p>帰着予定：${r.returnEta===null?"未確認（移動時間未確認のため）":toTime(r.returnEta)}</p>
+<p>予備時間：${r.spare===null?"未確認":(r.spare>=0?r.spare+"分":"超過 "+(-r.spare)+"分")}</p>`;
+document.querySelectorAll("[data-stay]").forEach(inp=>inp.addEventListener("change",()=>{ selected[+inp.dataset.stay].stayMin=Math.max(0,parseInt(inp.value||"0",10)); renderPlan();}));
+document.querySelectorAll("[data-up]").forEach(b=>b.addEventListener("click",()=>{ const i=+b.dataset.up; [selected[i-1],selected[i]]=[selected[i],selected[i-1]]; renderPlan();}));
+document.querySelectorAll("[data-down]").forEach(b=>b.addEventListener("click",()=>{ const i=+b.dataset.down; [selected[i+1],selected[i]]=[selected[i],selected[i+1]]; renderPlan();}));
+document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{ selected.splice(+b.dataset.del,1); renderSpots(); renderPlan();}));
+  const applyFixed=i=>{
+    const kind=document.querySelector(`[data-fixedkind="${i}"]`).value;
+    const time=document.querySelector(`[data-fixedtime="${i}"]`).value;
+    if(kind&&time){ selected[i].fixed={kind,time}; }
+    else if(selected[i].fixed){
+      if(!confirm(`固定予定（${selected[i].fixed.kind} ${selected[i].fixed.time}）を削除しますか？`)){ renderPlan(); return; }
+      delete selected[i].fixed;
+    }
+    renderPlan();
+  };
+  document.querySelectorAll("[data-fixedkind]").forEach(s=>s.addEventListener("change",()=>applyFixed(+s.dataset.fixedkind)));
+  document.querySelectorAll("[data-fixedtime]").forEach(s=>s.addEventListener("change",()=>applyFixed(+s.dataset.fixedtime)));
+renderPlanText();
+}
+function planToText(){
+if(!selected.length) return "";
+const r=calcPlan();
+const lines=[`${$("#planName").value||"日帰りプラン"}`,
+`日付：${$("#tripDate").value}／地域：${$("#region").selectedOptions[0].textContent}／人数：${r.people}人／移動手段：${$("#transport").selectedOptions[0].textContent}`,
+`出発：${nodeName(r.startPoint)} ${$("#startTime").value}`];
+r.items.forEach(it=>{ lines.push(`${it.arrive===null?"未確認":toTime(it.arrive)}–${it.depart===null?"未確認":toTime(it.depart)} ${it.fac.name}（移動：${it.moveFromPrev===null?"未確認":it.moveFromPrev+"分"+(it.estimated?"・推定":"")}）`);});
+lines.push(`帰着予定：${r.returnEta===null?"未確認":toTime(r.returnEta)}（${nodeName(r.returnPoint)}）`);
+lines.push(`予算合計（確認済みのみ）：1人 ${yen(r.totalConfirmed)}／合計 ${yen(r.totalAll)}`);
+r.warnings.forEach(w=>lines.push("※ "+w));
+return lines.join("\n");
+}
+function renderPlanText(){ $("#planText").value=planToText();}
+const LS_KEY="otonaNaviPlansV1";
+function loadPlans(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"[]");}catch(e){ return [];}}
+function savePlan(){
+if(!selected.length){ alert("訪問先を選んでから保存してください"); return;}
+const plans=loadPlans();
+plans.unshift({name:$("#planName").value||"無題のプラン",savedAt:new Date().toISOString(),
+cond:{region:$("#region").value,date:$("#tripDate").value,startPoint:$("#startPoint").value,returnPoint:$("#returnPoint").value,startTime:$("#startTime").value,returnTime:$("#returnTime").value,people:$("#people").value,budget:$("#budget").value,transport:$("#transport").value},
+selected:JSON.parse(JSON.stringify(selected)),text:planToText()});
+localStorage.setItem(LS_KEY,JSON.stringify(plans));
+loadSavedList(); alert("保存しました");
+}
+function loadSavedList(){
+const plans=loadPlans();
+$("#savedList").innerHTML=plans.length?plans.map((p,i)=>`<div class="saved-item"><span>${p.name}（${p.savedAt.slice(0,10)}）</span><span><button data-load="${i}">表示する</button> <button data-startplan="${i}">当日開始</button> <button data-delplan="${i}">削除</button></span></div>`).join(""):"<p>保存済みプランはありません。</p>";
+document.querySelectorAll("[data-load]").forEach(b=>b.addEventListener("click",()=>{
+const p=loadPlans()[+b.dataset.load]; if(!p) return;
+$("#region").value=p.cond.region; fillPoints();
+$("#tripDate").value=p.cond.date; $("#startPoint").value=p.cond.startPoint; $("#returnPoint").value=p.cond.returnPoint;
+$("#startTime").value=p.cond.startTime; $("#returnTime").value=p.cond.returnTime; $("#people").value=p.cond.people; $("#budget").value=p.cond.budget; $("#transport").value=p.cond.transport;
+$("#planName").value=p.name; selected=p.selected; currentCat="すべて"; renderCats(); renderSpots(); renderPlan(); showTab("plan");
+}));
+document.querySelectorAll("[data-startplan]").forEach(b=>b.addEventListener("click",()=>{
+    const p=loadPlans()[+b.dataset.startplan]; if(!p) return;
+    $("#region").value=p.cond.region; fillPoints();
+    $("#tripDate").value=p.cond.date; $("#startPoint").value=p.cond.startPoint; $("#returnPoint").value=p.cond.returnPoint;
+    $("#startTime").value=p.cond.startTime; $("#returnTime").value=p.cond.returnTime; $("#people").value=p.cond.people; $("#budget").value=p.cond.budget; $("#transport").value=p.cond.transport;
+    $("#planName").value=p.name; selected=p.selected; renderCats(); renderSpots(); renderPlan();
+    startDayFromPlan();
+  }));
+document.querySelectorAll("[data-delplan]").forEach(b=>b.addEventListener("click",()=>{
+const plans=loadPlans(); plans.splice(+b.dataset.delplan,1); localStorage.setItem(LS_KEY,JSON.stringify(plans)); loadSavedList();
+}));
+}
+init().catch(e=>{ document.querySelector("main").insertAdjacentHTML("afterbegin",`<div class="warn"><strong>読み込みエラー</strong> データファイルを読めませんでした。ローカルで開く場合は簡易サーバー経由で開いてください（確認方法は報告を参照）。</div>`);});
+
+// ===== NAV-003 当日モード =====
+// === NAV003 PURE ===
+// 残り行程の再計算（純粋関数）。NAV-003-R1/R2対応：
+// - 初期基準は max(現在時刻, 開始時刻)。過去の時刻を基準にしない
+// - 現在地のアンカーは「実際に起きた最新のイベント」（完了・訪問中）から決める。
+//   順序外の到着や複数の訪問中でも、リスト順ではなく実績時刻で判断する
+// - 取りやめた施設は起点にしない
+// - 未確認の移動時間は0分扱いせず、その区間以降の時刻は未確認(null)
+// - feasible は営業時間違反・固定予定違反・帰着超過・未知区間をすべて含めて判定。
+//   推定区間がある場合は feasible とは別に confirmed=false として区別する
+// - 施設データ未確認の施設は営業時間チェックの対象にしない
+//   （例外：hoursSchedule がある施設は旅行日の日程で判定する。NAV-003-R3-TOBA）
+// - hoursSchedule がある施設は、日程ごとに開場・閉場・券売終了・休業日を区別する。
+//   日程が未確認の場合は「営業時間未確認」警告（違反ではない）
+// - NAV-003-R3-TOBA-R2：訪問中の実績到着が券売終了後（閉場前でも）の場合、実績を消さず
+//   「入場条件不一致」警告を出す。違反として扱い、feasible/confirmed と完全解消案の対象外とする。
+//   境界は券売終了時刻ちょうどは警告なし（到着が券売終了時刻より後の場合のみ警告）。
+//   これからの施設は hoursWarningsFor が同じ条件で警告する（文言は「営業時間外」）。
+// - NAV-003-R3-TOBA-R3：訪問中の実績到着が開場前の場合も、実績を消さず「営業時間外」警告を出す。
+//   これからの施設は hoursWarningsFor が同じ条件で警告する。境界は開場時刻ちょうどは警告なし
+//   （到着が開場時刻より前の場合のみ警告）。違反として扱い、feasible/confirmed と完全解消案の対象外とする。
+//   訂正：R2報告書の元資料引用「券売終了後または閉場前」は「券売終了後または開場前」の誤記だった。
+// - CASE-0002-D3（京都2施設）：休業日の警告文言を「休島日」から「休業日」に一般化
+//   （真珠島以外の休業日にも適用。既存テストの期待値も「休業日」に更新）。
+//   料金は priceSchedule（日付別の料金期間）で判定する priceForDate を使い、
+//   期間外の日付では料金未確認扱い（予算から除外＋警告）とする。
+function hoursForDate(f, dateStr){
+  if(!f || !Array.isArray(f.hoursSchedule) || !dateStr) return null;
+  for(const s of f.hoursSchedule){
+    if(dateStr>=s.from && dateStr<=s.to){
+      if(s.closed) return {closed:true};
+      return {open:s.open, close:s.close, ticketDeadline:s.ticketDeadline||null};
+    }
+  }
+  return null;
+}
+// 料金の日付別判定（CASE-0002-D3）。戻り値は {price, confirmed}。
+// - priceSchedule がある施設は、日付に合う期間の料金を返す。どの期間にも合わない日付は未確認。
+//   期間の from/to は省略可（from 省略＝開始日なし、to 省略＝終了日なし）。
+// - priceSchedule がない施設は従来どおり priceConfirmed/pricePerPerson を返す。
+//   priceValidUntil がある場合は旅行日が期限後なら未確認扱いとする。
+// - 日付が未設定の場合は pricePerPerson（現在の料金）を返す。
+function priceForDate(f, dateStr){
+  if(!f) return {price:null, confirmed:false};
+  if(Array.isArray(f.priceSchedule)){
+    if(dateStr){
+      for(const p of f.priceSchedule){
+        if((!p.from||dateStr>=p.from)&&(!p.to||dateStr<=p.to)) return {price:p.price, confirmed:true};
+      }
+      return {price:null, confirmed:false};
+    }
+  }
+  if(f.priceValidUntil && dateStr && dateStr>f.priceValidUntil) return {price:null, confirmed:false};
+  return {price:f.priceConfirmed?f.pricePerPerson:null, confirmed:!!f.priceConfirmed};
+}
+// 施設一覧の料金表示（CASE-0002-D3-R1）。プラン計算と同じ priceForDate を使い、
+// 旅行日連動の料金と確認バッジを返す。日付未設定は pricePerPerson（現在の料金）。
+// 戻り値は {price, confirmed, text}。text は一覧に表示する文字列。
+function spotPriceText(f, dateStr){
+  const pf=priceForDate(f, dateStr);
+  if(!pf.confirmed) return {price:null, confirmed:false, text:"未確認"+(f.priceNote?"（"+f.priceNote+"）":"")};
+  return {price:pf.price, confirmed:true, text:pf.price===0?"無料":pf.price.toLocaleString("ja-JP")+"円"};
+}
+// 施設の営業時間チェック（日付別対応）。戻り値は警告文の配列。
+// - 休業日 / 券売終了後の到着 / 閉場後の出発 / 開場前の到着 は「営業時間外」違反として扱う。
+// - 日程が未確認の場合は「営業時間未確認」警告（違反ではない）。
+function hoursWarningsFor(f, arrive, depart, dateStr, fmt, toMinFn){
+  const w=[];
+  if(!f) return w;
+  if(Array.isArray(f.hoursSchedule)){
+    const h=hoursForDate(f, dateStr);
+    if(h===null){ w.push(`営業時間未確認：${f.name} は旅行日（${dateStr||"日付未設定"}）の営業日程が確認できていません（違反ではありません）`); return w; }
+    if(h.closed){ w.push(`営業時間外：${f.name} は ${dateStr} が休業日のため訪問できません`); return w; }
+    if(arrive<toMinFn(h.open)) w.push(`営業時間外：${f.name} は ${h.open} 開始ですが、到着予定が ${fmt(arrive)} です`);
+    if(h.ticketDeadline && arrive>toMinFn(h.ticketDeadline)) w.push(`営業時間外：${f.name} は券売終了 ${h.ticketDeadline} 後の到着（${fmt(arrive)}）のため入場できません（閉場 ${h.close} 前でも券売は終了しています）`);
+    if(depart>toMinFn(h.close)) w.push(`営業時間外：${f.name} は ${h.close} までですが、出発予定が ${fmt(depart)} です`);
+    return w;
+  }
+  if(f.dataConfirmed===false){ w.push(`施設データ未確認：${f.name} の営業時間は目安のため、営業時間チェックの対象外です`); return w; }
+  if(arrive<toMinFn(f.openTime)) w.push(`営業時間外：${f.name} は ${f.openTime} 開始ですが、到着予定が ${fmt(arrive)} です`);
+  if(depart>toMinFn(f.closeTime)) w.push(`営業時間外：${f.name} は ${f.closeTime} までですが、出発予定が ${fmt(depart)} です`);
+  return w;
+}
+function recalcDay(items, ctx){
+  const warnings=[]; const sched=[];
+  const base=Math.max(ctx.nowMin, ctx.startMin||0);
+  // アンカー決定(R3): 実際のイベント時刻(完了=実績出発時刻、訪問中=実績到着時刻)を比較して最も遅いものを起点とし、
+  // その後に現在時刻で下限補正する。予定出発(訪問中の滞在見込み)はイベント時刻と混同しない。
+  let prev=ctx.startPoint, cursor=base;
+  {
+    let anchor=null; // {id, event, departCursor}
+    for(const it of items){
+      if(it.status==="done"&&it.actualDepart!=null){
+        if(!anchor||it.actualDepart>anchor.event) anchor={id:it.id, event:it.actualDepart, departCursor:it.actualDepart};
+      }
+      if(it.status==="arrived"){
+        const arr=(it.actualArrive!=null?it.actualArrive:ctx.nowMin);
+        const f=ctx.facOf(it.id);
+        if(f){
+          if(Array.isArray(f.hoursSchedule)){
+            const h=hoursForDate(f, ctx.date||"");
+            if(h===null){
+              warnings.push(`営業時間未確認：${f.name} は旅行日（${ctx.date||"日付未設定"}）の営業日程が確認できていません（違反ではありません）`);
+            } else if(!h.closed){
+              if(arr<ctx.toMin(h.open)) warnings.push(`営業時間外：${f.name} は ${h.open} 開始ですが、実績到着が ${ctx.fmt(arr)} です`);
+              if(h.ticketDeadline && arr>ctx.toMin(h.ticketDeadline)) warnings.push(`入場条件不一致：${f.name} は券売終了 ${h.ticketDeadline} 後の到着（${ctx.fmt(arr)}）のため入場できません（閉場 ${h.close} 前でも券売は終了しています）`);
+              if(ctx.nowMin>ctx.toMin(h.close)) warnings.push(`訪問中の閉店超過：${f.name} は ${h.close} までですが、現在時刻を過ぎています`);
+              else if(Math.max(arr+it.stayMin, ctx.nowMin)>ctx.toMin(h.close)) warnings.push(`営業時間外：${f.name} は ${h.close} までですが、出発予定が ${ctx.fmt(Math.max(arr+it.stayMin, ctx.nowMin))} です`);
+            } else {
+              warnings.push(`営業時間外：${f.name} は ${ctx.date} が休業日のため訪問できません`);
+            }
+          } else if(f.dataConfirmed!==false){
+            if(arr<ctx.toMin(f.openTime)) warnings.push(`営業時間外：${f.name} は ${f.openTime} 開始ですが、実績到着が ${ctx.fmt(arr)} です`);
+            if(ctx.nowMin>ctx.toMin(f.closeTime)) warnings.push(`訪問中の閉店超過：${f.name} は ${f.closeTime} までですが、現在時刻を過ぎています`);
+            else if(Math.max(arr+it.stayMin, ctx.nowMin)>ctx.toMin(f.closeTime)) warnings.push(`営業時間外：${f.name} は ${f.closeTime} までですが、出発予定が ${ctx.fmt(Math.max(arr+it.stayMin, ctx.nowMin))} です`);
+          }
+        }
+        sched.push({id:it.id,arrive:it.actualArrive,depart:Math.max(arr+it.stayMin, ctx.nowMin),moveFromPrev:null,inProgress:true});
+        if(!anchor||arr>anchor.event) anchor={id:it.id, event:arr, departCursor:Math.max(arr+it.stayMin, ctx.nowMin)};
+      }
+    }
+    if(anchor){ prev=anchor.id; cursor=Math.max(anchor.departCursor, base); }
+  }
+  let broken=false, unknownLegs=0, estLegs=0;
+  for(const it of items){
+    if(it.status!=="pending") continue;
+    if(broken){ sched.push({id:it.id,arrive:null,depart:null,moveFromPrev:null,unknown:true}); continue; }
+    const info=ctx.legFn(prev,it.id);
+    if(!info){ unknownLegs++; broken=true; warnings.push(`移動時間未確認：${ctx.nameOf(prev)} → ${ctx.nameOf(it.id)}（この区間以降の時刻は確定できません）`); sched.push({id:it.id,arrive:null,depart:null,moveFromPrev:null,unknown:true}); prev=it.id; continue; }
+    if(info.estimated) estLegs++;
+    let arrive=cursor+info.minutes;
+    if(arrive<base) arrive=base;
+    if(it.fixed){
+      const ft=ctx.toMin(it.fixed.time);
+      if(arrive>ft) warnings.push(`固定予定を守れません：${ctx.nameOf(it.id)}（${it.fixed.kind} ${it.fixed.time}）には ${arrive-ft}分 遅れます`);
+      else arrive=ft;
+    }
+    const depart=arrive+it.stayMin;
+    const f=ctx.facOf(it.id);
+    if(f) warnings.push(...hoursWarningsFor(f, arrive, depart, ctx.date||"", ctx.fmt, ctx.toMin));
+    sched.push({id:it.id,arrive,depart,moveFromPrev:info.minutes,estimated:info.estimated});
+    prev=it.id; cursor=depart;
+  }
+  let eta=null, delay=null, returnUnknown=false;
+  if(!broken && items.length>0){
+    const back=ctx.legFn(prev,ctx.returnPoint);
+    if(!back){ returnUnknown=true; warnings.push(`移動時間未確認：${ctx.nameOf(prev)} → ${ctx.nameOf(ctx.returnPoint)}（帰着時刻は確定できません）`); }
+    else { if(back.estimated) estLegs++; eta=cursor+back.minutes; delay=eta-ctx.wantReturnMin; if(delay>0) warnings.push(`帰着超過：帰着予定 ${ctx.fmt(eta)} は帰着希望を ${delay}分 超えています`); }
+  }
+  if(broken) warnings.push("未確認区間があるため、帰着時刻を含め以降の時刻は確定できません");
+  if(estLegs>0) warnings.push(`移動時間に推定区間が ${estLegs}件 あります（逆方向の調査データがない区間）`);
+  const hasViolation=warnings.some(w=>w.startsWith("固定予定を守れません")||w.startsWith("営業時間外")||w.startsWith("訪問中の閉店超過")||w.startsWith("入場条件不一致")||w.startsWith("帰着超過"));
+  const feasible = unknownLegs===0 && !returnUnknown && !broken && !hasViolation;
+  // R3-3: 営業時間未確認の施設を含む場合は、違反とは区別して警告し confirmed=false とする
+  // ただし hoursSchedule が旅行日をカバーする施設は日付別に判定済みのため、未確認扱いから除く
+  const unverifiedNames=[...new Set(items.filter(i=>i.status!=="skipped").map(i=>ctx.facOf(i.id)).filter(f=>f&&f.dataConfirmed===false&&!(Array.isArray(f.hoursSchedule)&&hoursForDate(f, ctx.date||""))).map(f=>f.name))];
+  for(const n of unverifiedNames){
+    // 日付別の「営業時間未確認」警告が既に出ている施設は、汎用の警告を重複させない
+    // （これからの施設は hoursWarningsFor、訪問中の施設は訪問中分岐で日付別に警告済みの場合がある）
+    if(warnings.some(w=>w.startsWith(`営業時間未確認：${n} `))) continue;
+    warnings.push(`営業時間未確認：${n} は未確認データのため営業時間チェックを行っていません（違反ではありません）`);
+  }
+  return {sched, eta, delay, warnings, unknownLegs: unknownLegs+(returnUnknown?1:0), estimatedLegs: estLegs, feasible, confirmed: feasible && estLegs===0 && unverifiedNames.length===0, hasUnverified: unverifiedNames.length>0};
+}
+function cloneItems(items){ return items.map(i=>({...i, fixed:i.fixed?{...i.fixed}:null})); }
+function badWarns(r){ return r.warnings.filter(w=>w.startsWith("固定予定")||w.startsWith("営業時間外")||w.startsWith("訪問中の閉店超過")||w.startsWith("入場条件不一致")).length; }
+// 調整提案：適用後を再計算して再検証する。未知区間が増える案は出さない。
+// 完全解消案（違反・超過・未知が残らない）と部分改善案（改善するが残存あり）を区別する。
+// 固定予定・営業時間のみの違反でも、解消できなければ調整不能を明示する。
+function proposeAdjustments(items, ctx, recalc){
+  const proposals=[];
+  const delay=recalc.delay||0;
+  const hasProblem = delay>0 || badWarns(recalc)>0 || recalc.unknownLegs>0;
+  if(!hasProblem) return {proposals, impossible:false, reason:""};
+  const baseBad=badWarns(recalc), baseUnknown=recalc.unknownLegs;
+  const afterText=r=>`適用後の再検証：帰着予定 ${r.eta===null?"未確認":ctx.fmt(r.eta)}／遅れ ${r.delay===null?"未確認":(r.delay>0?r.delay+"分":(-r.delay)+"分の余裕")}／営業時間・固定予定の違反 ${badWarns(r)}件／未確認区間 ${r.unknownLegs}件`;
+  const classify=r=> (r.unknownLegs===0 && r.eta!==null && r.delay!==null && r.feasible===true) ? "完全解消案" : "部分改善案";
+  const acceptable=r=> r.unknownLegs<=baseUnknown && badWarns(r)<=baseBad && ((recalc.delay!==null&&r.delay!==null&&r.delay<recalc.delay)||badWarns(r)<baseBad);
+  const mkText=(label,r,body)=>`【${classify(r)}】${body}。${afterText(r)}`;
+  // 1) 滞在短縮（固定予定の施設は対象外）
+  {
+    const trial=cloneItems(items); let rest=delay>0?delay:30; const cuts=[];
+    for(const it of trial){
+      if(rest<=0) break;
+      if(it.status!=="pending"||it.fixed) continue;
+      const can=Math.min(Math.max(0,it.stayMin-20), rest);
+      if(can>0){ it.stayMin-=can; cuts.push({id:it.id,can}); rest-=can; }
+    }
+    if(cuts.length){
+      const r=recalcDay(trial,ctx);
+      if(acceptable(r)&&(cuts.length)) proposals.push({type:"shorten", cuts, complete:classify(r)==="完全解消案", text:mkText(0,r,`滞在時間の短縮：${cuts.map(c=>ctx.nameOf(c.id)+" "+c.can+"分").join("、")}`)});
+    }
+  }
+  // 2) 取りやめ候補（固定予定の施設は提案しない）
+  {
+    let best=null;
+    for(const it of items){
+      if(it.status!=="pending"||it.fixed) continue;
+      const trial=cloneItems(items);
+      const t=trial.find(x=>x.id===it.id); t.status="skipped"; t.actualDepart=null;
+      const r=recalcDay(trial,ctx);
+      if(!acceptable(r)) continue;
+      const gain=(recalc.eta!=null&&r.eta!=null)?(recalc.eta-r.eta):(badWarns(recalc)-badWarns(r))*1000;
+      if(gain>0&&(!best||gain>best.gain)) best={id:it.id,gain,r};
+    }
+    if(best) proposals.push({type:"skip", id:best.id, complete:classify(best.r)==="完全解消案", text:mkText(0,best.r,`訪問の取りやめ候補：${ctx.nameOf(best.id)} を外すと改善します。取りやめるかどうかは利用者が決めてください`)});
+  }
+  // 3) 順番変更（未訪問に固定予定がない場合のみ）
+  const pending=items.filter(i=>i.status==="pending");
+  if(pending.length>=2&&pending.length<=6&&pending.every(i=>!i.fixed)){
+    const arr=pending.map(i=>i.id); const perms=[];
+    const gen=(a,l)=>{ if(l===a.length){perms.push([...a]);return;} for(let i=l;i<a.length;i++){ [a[l],a[i]]=[a[i],a[l]]; gen(a,l+1); [a[l],a[i]]=[a[i],a[l]]; } };
+    gen([...arr],0);
+    for(const p of perms){
+      if(p.join(",")===arr.join(",")) continue;
+      const trial=items.filter(i=>i.status!=="pending").concat(p.map(id=>pending.find(x=>x.id===id)));
+      const r=recalcDay(cloneItems(trial),ctx);
+      if(r.unknownLegs<=baseUnknown&&badWarns(r)===0&&(r.delay===null||r.delay<=0)){
+        proposals.push({type:"reorder", order:p, complete:true, text:mkText(0,r,`訪問順の変更：${p.map(id=>ctx.nameOf(id)).join(" → ")}`)});
+        break;
+      }
+    }
+  }
+  const impossible = proposals.length===0;
+  return {proposals, impossible, reason: impossible?`再検証の結果、滞在短縮・順番変更・取りやめのいずれでも、営業時間・固定予定・移動時間の制約を守ったまま問題を解消できません（遅れ ${delay}分／違反 ${baseBad}件／未確認区間 ${baseUnknown}件）`:""};
+}
+// === END NAV003 PURE ===
+
+const DAY_LS="otonaNaviDayV1";
+let dayState=null;
+function nowMin(){
+  const ov=$("#nowOverride").value;
+  if(ov) return toMin(ov);
+  const d=new Date(); return d.getHours()*60+d.getMinutes();
+}
+function dayCtx(){
+  return { nowMin: nowMin(), startPoint: dayState.startPoint, returnPoint: dayState.returnPoint,
+    wantReturnMin: toMin(dayState.returnTime), startMin: toMin(dayState.startTime), date: dayState.date,
+    facOf: id=>fac(id), legFn: legInfo, nameOf: nodeName, toMin, fmt: toTime };
+}
+function saveDay(){ if(dayState) localStorage.setItem(DAY_LS, JSON.stringify(dayState)); else localStorage.removeItem(DAY_LS); }
+function startDayFromPlan(){
+  if(!selected.length){ alert("訪問先を選んでから開始してください"); return; }
+  const r=calcPlan();
+  dayState={ planName: $("#planName").value||"日帰りプラン", date: $("#tripDate").value, region: $("#region").value,
+    startPoint: $("#startPoint").value, returnPoint: $("#returnPoint").value,
+    startTime: $("#startTime").value, returnTime: $("#returnTime").value,
+    items: selected.map((s,i)=>({ id:s.id, stayMin:s.stayMin, status:"pending",
+      fixed: s.fixed?{...s.fixed}:null,
+      actualArrive:null, actualDepart:null,
+      plannedArrive: r.items[i]?r.items[i].arrive:null, plannedDepart: r.items[i]?r.items[i].depart:null })) };
+  saveDay(); renderDay(); showTab("day");
+}
+function renderDay(){
+  const has=!!dayState;
+  $("#dayEmpty").style.display=has?"none":"block";
+  $("#dayMain").style.display=has?"block":"none";
+  if(!has) return;
+  const nm=nowMin(); $("#nowTime").textContent=toTime(nm);
+  const r=recalcDay(dayState.items, dayCtx());
+  const doneCount=dayState.items.filter(i=>i.status==="done"||i.status==="skipped").length;
+  const current=dayState.items.find(i=>i.status==="arrived");
+  const nextSched=r.sched.find(s=>!s.inProgress);
+  $("#dayStatus").innerHTML=
+    `進捗：${doneCount}／${dayState.items.length} 件完了`+
+    (current?`<br>現在の訪問先：<strong>${nodeName(current.id)}</strong>`:"")+
+    `<br>帰着予定：<strong>${r.eta===null?"未確認":toTime(r.eta)}</strong>（希望 ${dayState.returnTime}）`+
+    (r.delay!==null?`<br>${r.delay>0?`予定より <strong>${r.delay}分 遅れ</strong>`:`<strong>${-r.delay}分 の余裕</strong> があります`}（当初計画比ではなく帰着希望との差）`:"");
+  $("#dayNext").innerHTML= nextSched?
+    `<p>次の訪問先：<strong>${nodeName(nextSched.id)}</strong><br>移動時間：${nextSched.moveFromPrev===null?"未確認":nextSched.moveFromPrev+"分"+(nextSched.estimated?"（推定）":"")}／到着予定 ${nextSched.arrive===null?"未確認":toTime(nextSched.arrive)}</p>`:
+    (current?`<p>次の訪問先はありません。帰着のみです。</p>`:`<p>残りの訪問予定はありません。</p>`);
+  $("#dayWarnings").innerHTML=r.warnings.map(w=>`<div class="warn"><strong>警告</strong> ${w}</div>`).join("")
+    +(!r.feasible&&r.sched.length?`<div class="warn"><strong>注意</strong> 未確認区間または固定予定の制約があるため、この予定は確定プランではありません。</div>`:"");
+  const schedById={}; r.sched.forEach(s=>schedById[s.id]=s);
+  $("#dayTimeline").innerHTML=dayState.items.map((it,idx)=>{
+    const f=fac(it.id); const s=schedById[it.id];
+    const cls=it.status==="done"?"done":it.status==="skipped"?"skipped":it.status==="arrived"?"arrived":"";
+    const timeText= it.status==="done"||it.status==="skipped"
+      ? `実績：${it.actualArrive!==null&&it.actualArrive!==undefined?toTime(it.actualArrive):"—"} – ${it.actualDepart!=null?toTime(it.actualDepart):"—"}`
+      : it.status==="arrived" ? `到着 ${toTime(it.actualArrive)}／出発予定 ${s?toTime(s.depart):"—"}`
+      : s? (s.arrive===null?`予定：未確認（移動時間未確認のため確定できません）`:`予定：${toTime(s.arrive)} – ${toTime(s.depart)}${s.estimated?"（移動は推定）":""}`) : "";
+    return `<div class="tl-item day-item ${cls}">
+      <span class="time">${f?f.name:it.id}</span> <span class="badge">${{pending:"これから",arrived:"訪問中",done:"訪問済み",skipped:"取りやめ"}[it.status]}</span>
+      ${it.fixed?`<span class="badge">固定：${it.fixed.kind} ${it.fixed.time}</span>`:""}
+      <div>${timeText}</div>
+      <div class="day-btns">
+      ${it.status==="pending"?`<button data-act="arrive" data-i="${idx}">到着</button> <button data-act="skip" data-i="${idx}">取りやめ</button> <button data-act="up" data-i="${idx}">↑ 上へ</button> <button data-act="down" data-i="${idx}">↓ 下へ</button>`:""}
+      ${it.status==="arrived"?`<button data-act="done" data-i="${idx}">訪問完了</button>`:""}
+      ${it.status==="pending"||it.status==="arrived"?`<button data-act="minus" data-i="${idx}">滞在 −15分</button> <button data-act="plus" data-i="${idx}">滞在 ＋15分</button> <span>現在 ${it.stayMin}分</span>`:""}
+      </div></div>`;
+  }).join("");
+  document.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
+    const it=dayState.items[+b.dataset.i]; const act=b.dataset.act; const nm2=nowMin();
+    if(act==="arrive"){
+      const other=dayState.items.find(x=>x.status==="arrived"&&x!==it);
+      if(other){
+        if(!confirm(`${nodeName(other.id)} が訪問中です。${nodeName(other.id)} を訪問完了にして、${nodeName(it.id)} に到着しますか？（キャンセルすると到着しません）`)) { saveDay(); renderDay(); return; }
+        other.status="done"; other.actualDepart=nm2;
+      }
+      it.status="arrived"; it.actualArrive=nm2;
+    }
+    if(act==="done"){ it.status="done"; it.actualDepart=nm2; }
+    if(act==="skip"){ const msg=it.fixed?`${nodeName(it.id)} には固定予定（${it.fixed.kind} ${it.fixed.time}）があります。予約済みの予定です。本当に取りやめますか？`:nodeName(it.id)+" の訪問を取りやめますか？"; if(confirm(msg)){ it.status="skipped"; it.actualDepart=null; } }
+    if(act==="up"||act==="down"){
+      const dir=act==="up"?-1:1; const j=idx+dir;
+      if(j>=0&&j<dayState.items.length&&dayState.items[j].status==="pending"){ [dayState.items[idx],dayState.items[j]]=[dayState.items[j],dayState.items[idx]]; }
+    }
+    if(act==="plus") it.stayMin+=15;
+    if(act==="minus") it.stayMin=Math.max(0,it.stayMin-15);
+    saveDay(); renderDay();
+  }));
+  const region=dayState.region||(fac(dayState.items[0].id)||{}).region;
+  const inPlan=new Set(dayState.items.map(x=>x.id));
+  $("#dayAddSelect").innerHTML=FACILITIES.filter(f=>f.region===region&&!inPlan.has(f.id)).map(f=>`<option value="${f.id}">${f.name}</option>`).join("");
+  const prop=proposeAdjustments(dayState.items, dayCtx(), r);
+  $("#dayProposals").innerHTML=(prop.proposals.length||prop.impossible)?
+    `<h3>調整提案</h3>`+prop.proposals.map((p,i)=>`<div class="warn">${p.text} ${p.type==="skip"?`<button data-prop="skip" data-i="${i}">この施設を取りやめる</button>`:""} ${p.type==="reorder"?`<button data-prop="reorder" data-i="${i}">この順番に変更する</button>`:""} ${p.type==="shorten"?`<button data-prop="shorten" data-i="${i}">短縮を適用する</button>`:""}</div>`).join("")
+    +(prop.impossible?`<div class="warn"><strong>調整不可</strong> ${prop.reason}</div>`:""):"";
+  document.querySelectorAll("[data-prop]").forEach(b=>b.addEventListener("click",()=>{
+    const p=prop.proposals[+b.dataset.i]; if(!p) return;
+    if(p.type==="skip"){ const it=dayState.items.find(x=>x.id===p.id); if(it&&confirm(nodeName(p.id)+" を取りやめますか？")){ it.status="skipped"; it.actualDepart=it.actualDepart??nowMin(); } }
+    if(p.type==="shorten"){ let rest= (r.delay||0); for(const c of p.cuts){ const it=dayState.items.find(x=>x.id===c.id); if(!it) continue; const cut=Math.min(c.can, rest); it.stayMin-=cut; rest-=cut; if(rest<=0) break; } }
+    if(p.type==="reorder"){ const pendingItems=dayState.items.filter(x=>x.status==="pending"); const sorted=p.order.map(id=>pendingItems.find(x=>x.id===id)); let k=0; dayState.items=dayState.items.map(x=>x.status==="pending"?sorted[k++]:x); }
+    saveDay(); renderDay();
+  }));
+}
+// 当日モードの配線（scriptはbody末尾のためDOM取得可能）
+$("#startDay").addEventListener("click",startDayFromPlan);
+$("#dayRecalc").addEventListener("click",renderDay);
+$("#nowAuto").addEventListener("click",()=>{ $("#nowOverride").value=""; renderDay(); });
+$("#nowOverride").addEventListener("change",renderDay);
+$("#dayEnd").addEventListener("click",()=>{ if(confirm("旅行を終了しますか？（当日モードの記録は消えます）")){ dayState=null; saveDay(); renderDay(); } });
+$("#dayAddBtn").addEventListener("click",()=>{
+  if(!dayState) return;
+  const id=$("#dayAddSelect").value; const f=fac(id); if(!f) return;
+  dayState.items.push({id, stayMin:f.standardStayMin, status:"pending", fixed:null, actualArrive:null, actualDepart:null, plannedArrive:null, plannedDepart:null});
+  saveDay(); renderDay();
+});
+setInterval(()=>{ if(dayState&&!$("#nowOverride").value) renderDay(); },60000);
+try{ const savedDay=localStorage.getItem(DAY_LS); if(savedDay){ dayState=JSON.parse(savedDay); } }catch(e){}
+document.querySelectorAll("[data-startplan]"); // 保存プランからの開始は loadSavedList 側で配線
+
+</script>
+</body>
+</html>
